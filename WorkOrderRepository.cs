@@ -10,12 +10,43 @@ public sealed class WorkOrderRepository
 {
     private readonly string _connectionString;
 
+    // Reference only: CTE version of the customer work order summary query.
+    // WITH CustomerWorkOrders AS
+    // (
+    //     SELECT
+    //         c.CustomerID,
+    //         COALESCE(c.CustomerName, N'(no name)') AS CustomerName,
+    //         wo.WorkOrderID,
+    //         wo.DueDate,
+    //         wo.WorkOrderAmount,
+    //         ROW_NUMBER() OVER (
+    //             PARTITION BY c.CustomerID
+    //             ORDER BY wo.DueDate, wo.WorkOrderID) AS RowNum,
+    //         COUNT(wo.WorkOrderID) OVER (PARTITION BY c.CustomerID) AS CustomerWorkOrderCount,
+    //         SUM(wo.WorkOrderAmount) OVER (PARTITION BY c.CustomerID) AS CustomerTotalAmount
+    //     FROM Customers AS c
+    //     INNER JOIN WorkOrders AS wo
+    //         ON wo.CustomerID = c.CustomerID
+    //     WHERE wo.DueDate >= @StartDate
+    //         AND wo.DueDate < @EndDateExclusive
+    // )
+    // SELECT
+    //     CustomerID,
+    //     CustomerName,
+    //     CustomerWorkOrderCount AS WorkOrderCount,
+    //     CustomerTotalAmount AS TotalWorkOrderAmount,
+    //     MIN(DueDate) AS EarliestDueDate,
+    //     MAX(DueDate) AS LatestDueDate
+    // FROM CustomerWorkOrders
+    // GROUP BY CustomerID, CustomerName, CustomerWorkOrderCount, CustomerTotalAmount
+    // ORDER BY CustomerName, CustomerID;
+
     // The join stays a left outer join, and the date range is in the ON clause.
     // Customers with no work order in that range are preserved, with null
-    // work-order columns. TOP (1000) is applied after ORDER BY. A null
+    // work-order columns. TOP (500) is applied after ORDER BY. A null
     // CustomerName is replaced so the column is never null.
     private const string WorkOrdersBetweenSql = """
-        SELECT TOP (1000)
+        SELECT TOP (500)
             wo.WorkOrderID,
             COALESCE(c.CustomerName, N'(no name)') AS CustomerName,
             wo.Status,

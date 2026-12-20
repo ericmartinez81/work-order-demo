@@ -25,7 +25,9 @@ CREATE TABLE dbo.WorkOrders
     Status          varchar(50)    NOT NULL,
     DueDate         datetime       NOT NULL,
     Description     varchar(200)   NOT NULL,
-    WorkOrderAmount numeric(18, 2) NOT NULL,
+    -- 5 decimal places of precision are required for specific districts and
+    -- states that require higher rate precision than the standard 2 decimals.
+    WorkOrderAmount numeric(18, 5) NOT NULL,
     CONSTRAINT FK_WorkOrders_Customers
         FOREIGN KEY (CustomerID) REFERENCES dbo.Customers (CustomerID)
 );
