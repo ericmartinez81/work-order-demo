@@ -43,10 +43,10 @@ public sealed class WorkOrderRepository
 
     // The join stays a left outer join, and the date range is in the ON clause.
     // Customers with no work order in that range are preserved, with null
-    // work-order columns. TOP (500) is applied after ORDER BY. A null
+    // work-order columns. TOP (1000) is applied after ORDER BY. A null
     // CustomerName is replaced so the column is never null.
     private const string WorkOrdersBetweenSql = """
-        SELECT TOP (500)
+        SELECT TOP (1000)
             wo.WorkOrderID,
             COALESCE(c.CustomerName, N'(no name)') AS CustomerName,
             wo.Status,
