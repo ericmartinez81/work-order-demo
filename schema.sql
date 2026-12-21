@@ -20,11 +20,14 @@ CREATE TABLE dbo.Customers
 
 CREATE TABLE dbo.WorkOrders
 (
-    WorkOrderID int          NOT NULL PRIMARY KEY,
-    CustomerID  int          NOT NULL,
-    Status      varchar(50)  NOT NULL,
-    DueDate     datetime     NOT NULL,
-    Description varchar(200) NOT NULL,
+    WorkOrderID     int            NOT NULL PRIMARY KEY,
+    CustomerID      int            NOT NULL,
+    Status          varchar(50)    NOT NULL,
+    DueDate         datetime       NOT NULL,
+    Description     varchar(200)   NOT NULL,
+    -- 5 decimal places of precision are required for specific districts and
+    -- states that require higher rate precision than the standard 2 decimals.
+    WorkOrderAmount numeric(18, 5) NOT NULL,
     CONSTRAINT FK_WorkOrders_Customers
         FOREIGN KEY (CustomerID) REFERENCES dbo.Customers (CustomerID)
 );
@@ -36,9 +39,9 @@ INSERT INTO dbo.Customers (CustomerID, CustomerName) VALUES
     (3, 'Harbor Maintenance'),
     (4, NULL);
 
-INSERT INTO dbo.WorkOrders (WorkOrderID, CustomerID, Status, DueDate, Description) VALUES
-    (1001, 1, 'Open',        '2026-12-05', 'Replace hydraulic seal'),
-    (1002, 1, 'In Progress', '2026-12-18', 'Calibrate press'),
-    (1003, 2, 'Closed',      '2026-11-20', 'Inspect conveyor'),
-    (1004, 2, 'Open',        '2026-12-22', 'Rewire control panel');
+INSERT INTO dbo.WorkOrders (WorkOrderID, CustomerID, Status, DueDate, Description, WorkOrderAmount) VALUES
+    (1001, 1, 'Open',        '2026-12-05', 'Replace hydraulic seal', 1250.37500),
+    (1002, 1, 'In Progress', '2026-12-18', 'Calibrate press',        840.12500),
+    (1003, 2, 'Closed',      '2026-11-20', 'Inspect conveyor',       495.50000),
+    (1004, 2, 'Open',        '2026-12-22', 'Rewire control panel',   2175.06250);
 GO

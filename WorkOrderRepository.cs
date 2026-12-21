@@ -10,10 +10,41 @@ public sealed class WorkOrderRepository
 {
     private readonly string _connectionString;
 
-    // The join stays a left outer join, and the date range is in WHERE.
-    // A customer with no work order in that range has a null DueDate, so
-    // the WHERE comparison drops that row. TOP (1000) is applied after
-    // ORDER BY. A null CustomerName is replaced so the column is never null.
+    // Reference only: CTE version of the customer work order summary query.
+    // WITH CustomerWorkOrders AS
+    // (
+    //     SELECT
+    //         c.CustomerID,
+    //         COALESCE(c.CustomerName, N'(no name)') AS CustomerName,
+    //         wo.WorkOrderID,
+    //         wo.DueDate,
+    //         wo.WorkOrderAmount,
+    //         ROW_NUMBER() OVER (
+    //             PARTITION BY c.CustomerID
+    //             ORDER BY wo.DueDate, wo.WorkOrderID) AS RowNum,
+    //         COUNT(wo.WorkOrderID) OVER (PARTITION BY c.CustomerID) AS CustomerWorkOrderCount,
+    //         SUM(wo.WorkOrderAmount) OVER (PARTITION BY c.CustomerID) AS CustomerTotalAmount
+    //     FROM Customers AS c
+    //     INNER JOIN WorkOrders AS wo
+    //         ON wo.CustomerID = c.CustomerID
+    //     WHERE wo.DueDate >= @StartDate
+    //         AND wo.DueDate < @EndDateExclusive
+    // )
+    // SELECT
+    //     CustomerID,
+    //     CustomerName,
+    //     CustomerWorkOrderCount AS WorkOrderCount,
+    //     CustomerTotalAmount AS TotalWorkOrderAmount,
+    //     MIN(DueDate) AS EarliestDueDate,
+    //     MAX(DueDate) AS LatestDueDate
+    // FROM CustomerWorkOrders
+    // GROUP BY CustomerID, CustomerName, CustomerWorkOrderCount, CustomerTotalAmount
+    // ORDER BY CustomerName, CustomerID;
+
+    // The join stays a left outer join, and the date range is in the ON clause.
+    // Customers with no work order in that range are preserved, with null
+    // work-order columns. TOP (1000) is applied after ORDER BY. A null
+    // CustomerName is replaced so the column is never null.
     private const string WorkOrdersBetweenSql = """
         SELECT TOP (1000)
             wo.WorkOrderID,
@@ -26,6 +57,25 @@ public sealed class WorkOrderRepository
             AND wo.DueDate >= @StartDate
             AND wo.DueDate < @EndDateExclusive
         ORDER BY COALESCE(c.CustomerName, N'(no name)'), wo.DueDate, wo.WorkOrderID;
+        """;
+
+    // INNER JOIN keeps only customers who have at least one work order in
+    // the date range. GROUP BY collapses those rows into one total per customer.
+    private const string CustomerWorkOrderSummaryBetweenSql = """
+        SELECT
+            c.CustomerID,
+            COALESCE(c.CustomerName, N'(no name)') AS CustomerName,
+            COUNT(*) AS WorkOrderCount,
+            SUM(wo.WorkOrderAmount) AS TotalWorkOrderAmount,
+            MIN(wo.DueDate) AS EarliestDueDate,
+            MAX(wo.DueDate) AS LatestDueDate
+        FROM Customers AS c
+        INNER JOIN WorkOrders AS wo
+            ON wo.CustomerID = c.CustomerID
+        WHERE wo.DueDate >= @StartDate
+            AND wo.DueDate < @EndDateExclusive
+        GROUP BY c.CustomerID, COALESCE(c.CustomerName, N'(no name)')
+        ORDER BY COALESCE(c.CustomerName, N'(no name)'), c.CustomerID;
         """;
 
     public WorkOrderRepository(string connectionString)
@@ -72,6 +122,47 @@ public sealed class WorkOrderRepository
                 CustomerName: ReadString(reader, "CustomerName") ?? "(no name)",
                 Status: ReadString(reader, "Status"),
                 DueDate: ReadDateTime(reader, "DueDate")));
+        }
+
+        return results;
+    }
+
+    /// <summary>
+    /// Returns one summary row per customer who has at least one work order
+    /// whose due date falls on startDate, endDate, or any day between them.
+    /// </summary>
+    public List<CustomerWorkOrderSummary> GetCustomerWorkOrderSummaryBetween(
+        DateTime startDate,
+        DateTime endDate)
+    {
+        var rangeStart = startDate.Date;
+        var rangeEnd = endDate.Date;
+        if (rangeEnd < rangeStart)
+        {
+            throw new ArgumentException("End date must be on or after the start date.");
+        }
+
+        // AddDays(1) is the first instant that should be excluded.
+        var endExclusive = rangeEnd.AddDays(1);
+        var results = new List<CustomerWorkOrderSummary>();
+
+        // using disposes the connection even when Open or ExecuteReader throws.
+        using var connection = new SqlConnection(_connectionString);
+        using var command = new SqlCommand(CustomerWorkOrderSummaryBetweenSql, connection);
+        command.Parameters.Add("@StartDate", System.Data.SqlDbType.DateTime2).Value = rangeStart;
+        command.Parameters.Add("@EndDateExclusive", System.Data.SqlDbType.DateTime2).Value = endExclusive;
+
+        connection.Open();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            results.Add(new CustomerWorkOrderSummary(
+                CustomerId: reader.GetInt32(reader.GetOrdinal("CustomerID")),
+                CustomerName: ReadString(reader, "CustomerName") ?? "(no name)",
+                WorkOrderCount: reader.GetInt32(reader.GetOrdinal("WorkOrderCount")),
+                TotalWorkOrderAmount: reader.GetDecimal(reader.GetOrdinal("TotalWorkOrderAmount")),
+                EarliestDueDate: reader.GetDateTime(reader.GetOrdinal("EarliestDueDate")),
+                LatestDueDate: reader.GetDateTime(reader.GetOrdinal("LatestDueDate"))));
         }
 
         return results;
