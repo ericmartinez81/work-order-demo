@@ -28,7 +28,7 @@ public partial class MainForm : Form
             Shown += (_, _) => ShowFriendlyError(
                 "Connection string not configured",
                 "Set the WORKORDERS_CONNECTION environment variable, or use the default " +
-                "localhost PracticeDb connection string, then restart the application.");
+                "LocalDB PracticeDb connection string, then restart the application.");
             return;
         }
 
@@ -147,9 +147,9 @@ public partial class MainForm : Form
     {
         workOrdersGrid.AutoGenerateColumns = false;
         workOrdersGrid.Columns.Clear();
-        workOrdersGrid.Columns.Add(CreateTextColumn("WorkOrderId", "Work Order ID", 120));
-        workOrdersGrid.Columns.Add(CreateTextColumn("CustomerName", "Customer", 220));
-        workOrdersGrid.Columns.Add(CreateTextColumn("Status", "Status", 140));
+        workOrdersGrid.Columns.Add(CreateTextColumn("WorkOrderId", "workorderid", 120));
+        workOrdersGrid.Columns.Add(CreateTextColumn("CustomerName", "Customer Name", 220));
+        workOrdersGrid.Columns.Add(CreateTextColumn("Status", "Work Order Status", 160));
         workOrdersGrid.Columns.Add(CreateTextColumn("DueDate", "Due Date", 120, "yyyy-MM-dd"));
     }
 
@@ -158,7 +158,7 @@ public partial class MainForm : Form
         customerSummaryGrid.AutoGenerateColumns = false;
         customerSummaryGrid.Columns.Clear();
         customerSummaryGrid.Columns.Add(CreateTextColumn("CustomerId", "Customer ID", 110));
-        customerSummaryGrid.Columns.Add(CreateTextColumn("CustomerName", "Customer", 220));
+        customerSummaryGrid.Columns.Add(CreateTextColumn("CustomerName", "Customer Name", 220));
         customerSummaryGrid.Columns.Add(CreateTextColumn("WorkOrderCount", "Work Orders", 120));
         customerSummaryGrid.Columns.Add(CreateTextColumn(
             "TotalWorkOrderAmount",
@@ -226,7 +226,7 @@ public partial class MainForm : Form
     {
         return ConnectionStringProvider.IsUsingEnvironmentOverride()
             ? "Using the WORKORDERS_CONNECTION environment variable."
-            : "Using the default localhost PracticeDb connection.";
+            : "Using the default LocalDB PracticeDb connection.";
     }
 
     private void ShowFriendlyError(string title, string message)

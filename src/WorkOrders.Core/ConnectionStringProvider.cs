@@ -3,14 +3,14 @@ namespace WorkOrders;
 /// <summary>
 /// Resolves the SQL Server connection string the same way the console app does:
 /// WORKORDERS_CONNECTION when set, otherwise Windows authentication against
-/// a local PracticeDb.
+/// LocalDB PracticeDb.
 /// </summary>
 public static class ConnectionStringProvider
 {
     public const string EnvironmentVariableName = "WORKORDERS_CONNECTION";
 
     public const string DefaultConnectionString =
-        "Server=localhost;Database=PracticeDb;Trusted_Connection=True;TrustServerCertificate=True;";
+        "Server=(localdb)\\MSSQLLocalDB;Database=PracticeDb;Trusted_Connection=True;TrustServerCertificate=True;";
 
     public static string Resolve()
     {
