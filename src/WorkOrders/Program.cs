@@ -4,11 +4,6 @@ namespace WorkOrders;
 
 class Program
 {
-    // Windows auth against a local PracticeDb. Override with the
-    // WORKORDERS_CONNECTION environment variable for another server.
-    private const string DefaultConnectionString =
-        "Server=localhost;Database=PracticeDb;Trusted_Connection=True;TrustServerCertificate=True;";
-
     static int Main(string[] args)
     {
         if (!TryReadDateRange(args, out var startDate, out var endDate))
@@ -18,11 +13,7 @@ class Program
             return 1;
         }
 
-        var connectionString = Environment.GetEnvironmentVariable("WORKORDERS_CONNECTION");
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            connectionString = DefaultConnectionString;
-        }
+        var connectionString = ConnectionStringProvider.Resolve();
 
         try
         {

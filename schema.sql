@@ -10,12 +10,23 @@ GO
 
 IF OBJECT_ID(N'dbo.WorkOrders', N'U') IS NOT NULL DROP TABLE dbo.WorkOrders;
 IF OBJECT_ID(N'dbo.Customers', N'U') IS NOT NULL DROP TABLE dbo.Customers;
+IF OBJECT_ID(N'dbo.CustomerStatus', N'U') IS NOT NULL DROP TABLE dbo.CustomerStatus;
 GO
+
+CREATE TABLE dbo.CustomerStatus
+(
+    CustomerStatusID int         NOT NULL PRIMARY KEY,
+    StatusName       varchar(50) NOT NULL UNIQUE
+);
 
 CREATE TABLE dbo.Customers
 (
-    CustomerID   int          NOT NULL PRIMARY KEY,
-    CustomerName varchar(100) NULL
+    CustomerID       int          NOT NULL PRIMARY KEY,
+    AccountNumber    nvarchar(50) NOT NULL,
+    CustomerName     varchar(100) NULL,
+    CustomerStatusID int          NOT NULL,
+    CONSTRAINT FK_Customers_CustomerStatus
+        FOREIGN KEY (CustomerStatusID) REFERENCES dbo.CustomerStatus (CustomerStatusID)
 );
 
 CREATE TABLE dbo.WorkOrders
@@ -33,11 +44,16 @@ CREATE TABLE dbo.WorkOrders
 );
 GO
 
-INSERT INTO dbo.Customers (CustomerID, CustomerName) VALUES
-    (1, 'Northwind Tools'),
-    (2, 'Contoso Fabrication'),
-    (3, 'Harbor Maintenance'),
-    (4, NULL);
+INSERT INTO dbo.CustomerStatus (CustomerStatusID, StatusName) VALUES
+    (1, 'Active'),
+    (2, 'Inactive'),
+    (3, 'Suspended Non-Pay');
+
+INSERT INTO dbo.Customers (CustomerID, AccountNumber, CustomerName, CustomerStatusID) VALUES
+    (1, N'1001', 'Northwind Tools',     1),
+    (2, N'1002', 'Contoso Fabrication', 2),
+    (3, N'1003', 'Harbor Maintenance',  3),
+    (4, N'1004', NULL,                  3);
 
 INSERT INTO dbo.WorkOrders (WorkOrderID, CustomerID, Status, DueDate, Description, WorkOrderAmount) VALUES
     (1001, 1, 'Open',        '2026-12-05', 'Replace hydraulic seal', 1250.37500),
