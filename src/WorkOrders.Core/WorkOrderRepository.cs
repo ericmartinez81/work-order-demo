@@ -128,6 +128,37 @@ public sealed class WorkOrderRepository
     }
 
     /// <summary>
+    /// Asynchronous version of <see cref="GetWorkOrdersBetween"/> for UI callers
+    /// that must keep database work off the UI thread.
+    /// </summary>
+    public async Task<List<WorkOrderSummary>> GetWorkOrdersBetweenAsync(
+        DateTime startDate,
+        DateTime endDate,
+        CancellationToken cancellationToken = default)
+    {
+        var (rangeStart, endExclusive) = GetInclusiveDateRange(startDate, endDate);
+        var results = new List<WorkOrderSummary>();
+
+        await using var connection = new SqlConnection(_connectionString);
+        await using var command = new SqlCommand(WorkOrdersBetweenSql, connection);
+        command.Parameters.Add("@StartDate", System.Data.SqlDbType.DateTime2).Value = rangeStart;
+        command.Parameters.Add("@EndDateExclusive", System.Data.SqlDbType.DateTime2).Value = endExclusive;
+
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            results.Add(new WorkOrderSummary(
+                WorkOrderId: ReadInt32(reader, "WorkOrderID"),
+                CustomerName: ReadString(reader, "CustomerName") ?? "(no name)",
+                Status: ReadString(reader, "Status"),
+                DueDate: ReadDateTime(reader, "DueDate")));
+        }
+
+        return results;
+    }
+
+    /// <summary>
     /// Returns one summary row per customer who has at least one work order
     /// whose due date falls on startDate, endDate, or any day between them.
     /// </summary>
@@ -166,6 +197,54 @@ public sealed class WorkOrderRepository
         }
 
         return results;
+    }
+
+    /// <summary>
+    /// Asynchronous version of <see cref="GetCustomerWorkOrderSummaryBetween"/>
+    /// for UI callers that must keep database work off the UI thread.
+    /// </summary>
+    public async Task<List<CustomerWorkOrderSummary>> GetCustomerWorkOrderSummaryBetweenAsync(
+        DateTime startDate,
+        DateTime endDate,
+        CancellationToken cancellationToken = default)
+    {
+        var (rangeStart, endExclusive) = GetInclusiveDateRange(startDate, endDate);
+        var results = new List<CustomerWorkOrderSummary>();
+
+        await using var connection = new SqlConnection(_connectionString);
+        await using var command = new SqlCommand(CustomerWorkOrderSummaryBetweenSql, connection);
+        command.Parameters.Add("@StartDate", System.Data.SqlDbType.DateTime2).Value = rangeStart;
+        command.Parameters.Add("@EndDateExclusive", System.Data.SqlDbType.DateTime2).Value = endExclusive;
+
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            results.Add(new CustomerWorkOrderSummary(
+                CustomerId: reader.GetInt32(reader.GetOrdinal("CustomerID")),
+                CustomerName: ReadString(reader, "CustomerName") ?? "(no name)",
+                WorkOrderCount: reader.GetInt32(reader.GetOrdinal("WorkOrderCount")),
+                TotalWorkOrderAmount: reader.GetDecimal(reader.GetOrdinal("TotalWorkOrderAmount")),
+                EarliestDueDate: reader.GetDateTime(reader.GetOrdinal("EarliestDueDate")),
+                LatestDueDate: reader.GetDateTime(reader.GetOrdinal("LatestDueDate"))));
+        }
+
+        return results;
+    }
+
+    private static (DateTime RangeStart, DateTime EndExclusive) GetInclusiveDateRange(
+        DateTime startDate,
+        DateTime endDate)
+    {
+        var rangeStart = startDate.Date;
+        var rangeEnd = endDate.Date;
+        if (rangeEnd < rangeStart)
+        {
+            throw new ArgumentException("End date must be on or after the start date.");
+        }
+
+        // AddDays(1) is the first instant that should be excluded.
+        return (rangeStart, rangeEnd.AddDays(1));
     }
 
     private static int? ReadInt32(SqlDataReader reader, string column)
