@@ -5,45 +5,36 @@ namespace WorkOrders.WinForms;
 
 public partial class MainForm : Form
 {
+    private readonly SampleWorkOrderRepository _sampleRepository = new();
     private readonly string _connectionString;
-    private readonly WorkOrderRepository? _repository;
+    private WorkOrderRepository? _sqlRepository;
     private CancellationTokenSource? _loadCts;
+    private bool _startupLoadPending = true;
 
     public MainForm()
     {
         InitializeComponent();
 
         _connectionString = ConnectionStringProvider.Resolve();
-        startDatePicker.Value = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
-        endDatePicker.Value = DateTime.Today;
+        // Default to December 2026 so the built-in sample rows appear immediately.
+        startDatePicker.Value = new DateTime(2026, 12, 1);
+        endDatePicker.Value = new DateTime(2026, 12, 31);
 
         ConfigureWorkOrderGrid();
         ConfigureCustomerSummaryGrid();
+        SetStatus("Sample data is selected. Loading work orders...");
+        Shown += MainForm_Shown;
+    }
 
-        if (string.IsNullOrWhiteSpace(_connectionString))
+    private async void MainForm_Shown(object? sender, EventArgs e)
+    {
+        if (!_startupLoadPending)
         {
-            _repository = null;
-            SetStatus("SQL Server connection string is not configured.");
-            loadButton.Enabled = false;
-            Shown += (_, _) => ShowFriendlyError(
-                "Connection string not configured",
-                "Set the WORKORDERS_CONNECTION environment variable, or use the default " +
-                "localhost PracticeDb connection string, then restart the application.");
             return;
         }
 
-        try
-        {
-            _repository = new WorkOrderRepository(_connectionString);
-            SetStatus(DescribeConnectionSource() + " Choose a date range and click Load.");
-        }
-        catch (ArgumentException ex)
-        {
-            _repository = null;
-            loadButton.Enabled = false;
-            SetStatus("SQL Server connection string is not configured.");
-            Shown += (_, _) => ShowFriendlyError("Connection string not configured", ex.Message);
-        }
+        _startupLoadPending = false;
+        await LoadWorkOrdersAsync();
     }
 
     private async void loadButton_Click(object sender, EventArgs e)
@@ -51,16 +42,18 @@ public partial class MainForm : Form
         await LoadWorkOrdersAsync();
     }
 
-    private async Task LoadWorkOrdersAsync()
+    private async void sampleDataCheckBox_CheckedChanged(object sender, EventArgs e)
     {
-        if (_repository is null)
+        if (_startupLoadPending)
         {
-            ShowFriendlyError(
-                "Connection string not configured",
-                "A SQL Server connection string is required before work orders can be loaded.");
             return;
         }
 
+        await LoadWorkOrdersAsync();
+    }
+
+    private async Task LoadWorkOrdersAsync()
+    {
         var startDate = startDatePicker.Value.Date;
         var endDate = endDatePicker.Value.Date;
         if (endDate < startDate)
@@ -71,21 +64,53 @@ public partial class MainForm : Form
             return;
         }
 
+        var useSampleData = sampleDataCheckBox.Checked;
+        if (!useSampleData && !TryGetSqlRepository(out _, out var configurationError))
+        {
+            ClearGrids();
+            SetStatus("SQL Server connection string is not configured.");
+            ShowFriendlyError("Connection string not configured", configurationError);
+            return;
+        }
+
         _loadCts?.Cancel();
         _loadCts?.Dispose();
         _loadCts = new CancellationTokenSource();
         var cancellationToken = _loadCts.Token;
 
         SetBusy(true);
-        SetStatus($"Loading work orders from {startDate:yyyy-MM-dd} to {endDate:yyyy-MM-dd}...");
+        SetStatus(
+            useSampleData
+                ? $"Loading sample work orders from {startDate:yyyy-MM-dd} to {endDate:yyyy-MM-dd}..."
+                : $"Loading work orders from SQL Server for {startDate:yyyy-MM-dd} to {endDate:yyyy-MM-dd}...");
 
         try
         {
-            var ordersTask = _repository.GetWorkOrdersBetweenAsync(startDate, endDate, cancellationToken);
-            var summariesTask = _repository.GetCustomerWorkOrderSummaryBetweenAsync(
-                startDate,
-                endDate,
-                cancellationToken);
+            Task<List<WorkOrderSummary>> ordersTask;
+            Task<List<CustomerWorkOrderSummary>> summariesTask;
+
+            if (useSampleData)
+            {
+                ordersTask = _sampleRepository.GetWorkOrdersBetweenAsync(
+                    startDate,
+                    endDate,
+                    cancellationToken);
+                summariesTask = _sampleRepository.GetCustomerWorkOrderSummaryBetweenAsync(
+                    startDate,
+                    endDate,
+                    cancellationToken);
+            }
+            else
+            {
+                ordersTask = _sqlRepository!.GetWorkOrdersBetweenAsync(
+                    startDate,
+                    endDate,
+                    cancellationToken);
+                summariesTask = _sqlRepository.GetCustomerWorkOrderSummaryBetweenAsync(
+                    startDate,
+                    endDate,
+                    cancellationToken);
+            }
 
             await Task.WhenAll(ordersTask, summariesTask);
 
@@ -101,8 +126,9 @@ public partial class MainForm : Form
             customerSummaryGrid.DataSource = summaries;
 
             var billedTotal = summaries.Sum(row => row.TotalWorkOrderAmount);
+            var source = useSampleData ? "sample data" : "SQL Server";
             SetStatus(
-                $"{orders.Count} work-order row(s), {summaries.Count} customer summary row(s). " +
+                $"{orders.Count} work-order row(s), {summaries.Count} customer summary row(s) from {source}. " +
                 $"Customer total: {billedTotal:N5}.");
         }
         catch (OperationCanceledException)
@@ -126,6 +152,8 @@ public partial class MainForm : Form
                 Environment.NewLine + Environment.NewLine +
                 DescribeConnectionSource() +
                 Environment.NewLine + Environment.NewLine +
+                "Leave \"Use Sample Data (no SQL Server)\" checked to browse the built-in demo rows." +
+                Environment.NewLine + Environment.NewLine +
                 $"SQL Server error {ex.Number}: {ex.Message}");
         }
         catch (Exception ex)
@@ -140,6 +168,37 @@ public partial class MainForm : Form
             {
                 SetBusy(false);
             }
+        }
+    }
+
+    private bool TryGetSqlRepository(out WorkOrderRepository? repository, out string errorMessage)
+    {
+        repository = _sqlRepository;
+        errorMessage = string.Empty;
+
+        if (repository is not null)
+        {
+            return true;
+        }
+
+        if (string.IsNullOrWhiteSpace(_connectionString))
+        {
+            errorMessage =
+                "Set the WORKORDERS_CONNECTION environment variable, or use the default " +
+                "localhost PracticeDb connection string, then try SQL Server again.";
+            return false;
+        }
+
+        try
+        {
+            _sqlRepository = new WorkOrderRepository(_connectionString);
+            repository = _sqlRepository;
+            return true;
+        }
+        catch (ArgumentException ex)
+        {
+            errorMessage = ex.Message;
+            return false;
         }
     }
 
@@ -207,6 +266,7 @@ public partial class MainForm : Form
         loadButton.Enabled = !busy;
         startDatePicker.Enabled = !busy;
         endDatePicker.Enabled = !busy;
+        sampleDataCheckBox.Enabled = !busy;
         UseWaitCursor = busy;
         loadButton.Text = busy ? "Loading..." : "Load";
     }

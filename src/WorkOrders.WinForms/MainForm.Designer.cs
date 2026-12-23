@@ -12,6 +12,7 @@ partial class MainForm
     private Label endDateLabel = null!;
     private DateTimePicker endDatePicker = null!;
     private Button loadButton = null!;
+    private CheckBox sampleDataCheckBox = null!;
     private SplitContainer resultsSplit = null!;
     private Label workOrdersHeader = null!;
     private DataGridView workOrdersGrid = null!;
@@ -40,6 +41,7 @@ partial class MainForm
         endDateLabel = new Label();
         endDatePicker = new DateTimePicker();
         loadButton = new Button();
+        sampleDataCheckBox = new CheckBox();
         resultsSplit = new SplitContainer();
         workOrdersHeader = new Label();
         workOrdersGrid = new DataGridView();
@@ -79,6 +81,7 @@ partial class MainForm
         filterPanel.Controls.Add(endDateLabel);
         filterPanel.Controls.Add(endDatePicker);
         filterPanel.Controls.Add(loadButton);
+        filterPanel.Controls.Add(sampleDataCheckBox);
         filterPanel.Dock = DockStyle.Fill;
         filterPanel.Location = new Point(15, 15);
         filterPanel.Name = "filterPanel";
@@ -131,6 +134,19 @@ partial class MainForm
         loadButton.Text = "Load";
         loadButton.UseVisualStyleBackColor = true;
         loadButton.Click += loadButton_Click;
+
+        // sampleDataCheckBox
+        sampleDataCheckBox.AutoSize = true;
+        sampleDataCheckBox.Checked = true;
+        sampleDataCheckBox.CheckState = CheckState.Checked;
+        sampleDataCheckBox.Location = new Point(560, 10);
+        sampleDataCheckBox.Margin = new Padding(12, 10, 3, 3);
+        sampleDataCheckBox.Name = "sampleDataCheckBox";
+        sampleDataCheckBox.Size = new Size(196, 19);
+        sampleDataCheckBox.TabIndex = 5;
+        sampleDataCheckBox.Text = "Use Sample Data (no SQL Server)";
+        sampleDataCheckBox.UseVisualStyleBackColor = true;
+        sampleDataCheckBox.CheckedChanged += sampleDataCheckBox_CheckedChanged;
 
         // resultsSplit
         resultsSplit.Dock = DockStyle.Fill;
@@ -196,7 +212,7 @@ partial class MainForm
         Controls.Add(rootLayout);
         Controls.Add(statusStrip);
         Font = new Font("Segoe UI", 9F);
-        MinimumSize = new Size(800, 520);
+        MinimumSize = new Size(920, 520);
         Name = "MainForm";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Work Orders";
