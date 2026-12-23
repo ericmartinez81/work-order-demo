@@ -12,6 +12,7 @@ partial class MainForm
     private Label endDateLabel = null!;
     private DateTimePicker endDatePicker = null!;
     private Button loadButton = null!;
+    private Button exportButton = null!;
     private CheckBox sampleDataCheckBox = null!;
     private CheckBox showFiveDecimalsCheckBox = null!;
     private SplitContainer resultsSplit = null!;
@@ -42,6 +43,7 @@ partial class MainForm
         endDateLabel = new Label();
         endDatePicker = new DateTimePicker();
         loadButton = new Button();
+        exportButton = new Button();
         sampleDataCheckBox = new CheckBox();
         showFiveDecimalsCheckBox = new CheckBox();
         resultsSplit = new SplitContainer();
@@ -83,6 +85,7 @@ partial class MainForm
         filterPanel.Controls.Add(endDateLabel);
         filterPanel.Controls.Add(endDatePicker);
         filterPanel.Controls.Add(loadButton);
+        filterPanel.Controls.Add(exportButton);
         filterPanel.Controls.Add(sampleDataCheckBox);
         filterPanel.Controls.Add(showFiveDecimalsCheckBox);
         filterPanel.Dock = DockStyle.Fill;
@@ -138,15 +141,26 @@ partial class MainForm
         loadButton.UseVisualStyleBackColor = true;
         loadButton.Click += loadButton_Click;
 
+        // exportButton
+        exportButton.Enabled = false;
+        exportButton.Location = new Point(560, 6);
+        exportButton.Margin = new Padding(3, 6, 3, 3);
+        exportButton.Name = "exportButton";
+        exportButton.Size = new Size(96, 28);
+        exportButton.TabIndex = 5;
+        exportButton.Text = "Export...";
+        exportButton.UseVisualStyleBackColor = true;
+        exportButton.Click += exportButton_Click;
+
         // sampleDataCheckBox
         sampleDataCheckBox.AutoSize = true;
         sampleDataCheckBox.Checked = true;
         sampleDataCheckBox.CheckState = CheckState.Checked;
-        sampleDataCheckBox.Location = new Point(560, 10);
+        sampleDataCheckBox.Location = new Point(662, 10);
         sampleDataCheckBox.Margin = new Padding(12, 10, 3, 3);
         sampleDataCheckBox.Name = "sampleDataCheckBox";
         sampleDataCheckBox.Size = new Size(196, 19);
-        sampleDataCheckBox.TabIndex = 5;
+        sampleDataCheckBox.TabIndex = 6;
         sampleDataCheckBox.Text = "Use Sample Data (no SQL Server)";
         sampleDataCheckBox.UseVisualStyleBackColor = true;
         sampleDataCheckBox.CheckedChanged += sampleDataCheckBox_CheckedChanged;
@@ -154,11 +168,11 @@ partial class MainForm
         // showFiveDecimalsCheckBox
         showFiveDecimalsCheckBox.Anchor = AnchorStyles.Left;
         showFiveDecimalsCheckBox.AutoSize = true;
-        showFiveDecimalsCheckBox.Location = new Point(771, 10);
+        showFiveDecimalsCheckBox.Location = new Point(873, 10);
         showFiveDecimalsCheckBox.Margin = new Padding(12, 10, 3, 3);
         showFiveDecimalsCheckBox.Name = "showFiveDecimalsCheckBox";
         showFiveDecimalsCheckBox.Size = new Size(118, 19);
-        showFiveDecimalsCheckBox.TabIndex = 6;
+        showFiveDecimalsCheckBox.TabIndex = 7;
         showFiveDecimalsCheckBox.Text = "Show 5 decimals";
         showFiveDecimalsCheckBox.UseVisualStyleBackColor = true;
         showFiveDecimalsCheckBox.CheckedChanged += showFiveDecimalsCheckBox_CheckedChanged;

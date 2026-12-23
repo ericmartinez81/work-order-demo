@@ -10,6 +10,9 @@ public partial class MainForm : Form
     private WorkOrderRepository? _sqlRepository;
     private CancellationTokenSource? _loadCts;
     private bool _startupLoadPending = true;
+    private List<WorkOrderSummary> _loadedOrders = [];
+    private List<CustomerWorkOrderSummary> _loadedSummaries = [];
+    private bool _hasLoadedResults;
 
     public MainForm()
     {
@@ -40,6 +43,11 @@ public partial class MainForm : Form
     private async void loadButton_Click(object sender, EventArgs e)
     {
         await LoadWorkOrdersAsync();
+    }
+
+    private void exportButton_Click(object sender, EventArgs e)
+    {
+        ExportLoadedResults();
     }
 
     private async void sampleDataCheckBox_CheckedChanged(object sender, EventArgs e)
@@ -122,10 +130,14 @@ public partial class MainForm : Form
             var orders = await ordersTask;
             var summaries = await summariesTask;
 
-            workOrdersGrid.DataSource = orders;
-            customerSummaryGrid.DataSource = summaries
+            _loadedOrders = orders;
+            _loadedSummaries = summaries
                 .OrderBy(row => row.AccountNumber)
                 .ToList();
+            _hasLoadedResults = true;
+
+            workOrdersGrid.DataSource = _loadedOrders;
+            customerSummaryGrid.DataSource = _loadedSummaries;
 
             var billedTotal = summaries.Sum(row => row.TotalWorkOrderAmount);
             var source = useSampleData ? "sample data" : "SQL Server";
@@ -297,6 +309,7 @@ public partial class MainForm : Form
         endDatePicker.Enabled = !busy;
         sampleDataCheckBox.Enabled = !busy;
         showFiveDecimalsCheckBox.Enabled = !busy;
+        exportButton.Enabled = !busy && _hasLoadedResults;
         UseWaitCursor = busy;
         loadButton.Text = busy ? "Loading..." : "Load";
     }
@@ -310,6 +323,73 @@ public partial class MainForm : Form
     {
         workOrdersGrid.DataSource = null;
         customerSummaryGrid.DataSource = null;
+        _loadedOrders = [];
+        _loadedSummaries = [];
+        _hasLoadedResults = false;
+        exportButton.Enabled = false;
+    }
+
+    private void ExportLoadedResults()
+    {
+        if (!_hasLoadedResults)
+        {
+            ShowFriendlyError(
+                "Nothing to export",
+                "Load work orders for a date range before exporting.");
+            return;
+        }
+
+        using var dialog = new SaveFileDialog
+        {
+            Title = "Export work orders",
+            Filter = WorkOrderExport.SaveDialogFilter,
+            FilterIndex = 1,
+            DefaultExt = "xlsx",
+            AddExtension = true,
+            OverwritePrompt = true,
+            FileName = WorkOrderExport.DefaultFileName(
+                startDatePicker.Value.Date,
+                endDatePicker.Value.Date,
+                ".xlsx")
+        };
+
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+
+        try
+        {
+            WorkOrderExport.Export(dialog.FileName, _loadedOrders, _loadedSummaries);
+            var exportedRows = Path.GetExtension(dialog.FileName)
+                .Equals(".csv", StringComparison.OrdinalIgnoreCase)
+                ? _loadedOrders.Count
+                : _loadedOrders.Count + _loadedSummaries.Count;
+            SetStatus($"Exported {exportedRows} row(s) to {dialog.FileName}.");
+        }
+        catch (IOException ex)
+        {
+            SetStatus("Export failed because the file could not be written.");
+            ShowFriendlyError(
+                "Export failed",
+                "The file could not be saved. Close it if it is open in Excel or another program, then try again." +
+                Environment.NewLine + Environment.NewLine +
+                ex.Message);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            SetStatus("Export failed because access to the file was denied.");
+            ShowFriendlyError(
+                "Export failed",
+                "The application does not have permission to write that file." +
+                Environment.NewLine + Environment.NewLine +
+                ex.Message);
+        }
+        catch (Exception ex)
+        {
+            SetStatus("Export failed.");
+            ShowFriendlyError("Export failed", ex.Message);
+        }
     }
 
     private string DescribeConnectionSource()

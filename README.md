@@ -29,6 +29,7 @@ A C# / .NET 9 WinForms demo for work-order date-range queries against SQL Server
 - Customer summary grid sorted by account number
 - Parameterized T-SQL queries
 - Built-in sample data so the WinForms app can run with no SQL Server setup
+- Excel (`.xlsx`) and CSV export of the currently loaded grids
 
 ## Database setup
 
@@ -61,6 +62,8 @@ dotnet run --project src/WorkOrders.WinForms
 Leave **Use Sample Data (no SQL Server)** checked. The form opens on December 2026 and loads both grids from hard-coded rows that match `schema.sql`, plus nearby October 2026, November 2026, and January 2027 dates. Change the start and end date pickers and click **Load** to filter both grids.
 
 To query a real database, uncheck **Use Sample Data (no SQL Server)**. The app then uses `WorkOrderRepository` with the same connection string as the console app. If SQL Server is missing or unreachable, the status bar and a message box explain the problem.
+
+After results load, click **Export...** to save the current filtered rows. The save dialog defaults to `WorkOrders_YYYY-MM-DD_to_YYYY-MM-DD.xlsx`. Excel export writes two worksheets, `Work Orders` and `Customer Summary`. CSV export writes the work-order rows with headers. If the file is open in Excel or cannot be written, the app shows a friendly error and updates the status bar.
 
 ## Run the console app
 
