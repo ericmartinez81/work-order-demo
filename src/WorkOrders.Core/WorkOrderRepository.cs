@@ -16,6 +16,7 @@ public sealed class WorkOrderRepository
     //     SELECT
     //         c.CustomerID,
     //         COALESCE(c.CustomerName, N'(no name)') AS CustomerName,
+    //         c.AccountNumber,
     //         wo.WorkOrderID,
     //         wo.DueDate,
     //         wo.WorkOrderAmount,
@@ -31,39 +32,45 @@ public sealed class WorkOrderRepository
     //         AND wo.DueDate < @EndDateExclusive
     // )
     // SELECT
-    //     CustomerID,
+    //     AccountNumber,
     //     CustomerName,
     //     CustomerWorkOrderCount AS WorkOrderCount,
     //     CustomerTotalAmount AS TotalWorkOrderAmount,
     //     MIN(DueDate) AS EarliestDueDate,
     //     MAX(DueDate) AS LatestDueDate
     // FROM CustomerWorkOrders
-    // GROUP BY CustomerID, CustomerName, CustomerWorkOrderCount, CustomerTotalAmount
-    // ORDER BY CustomerName, CustomerID;
+    // GROUP BY AccountNumber, CustomerName, CustomerWorkOrderCount, CustomerTotalAmount
+    // ORDER BY CustomerName, AccountNumber;
 
-    // The join stays a left outer join, and the date range is in the ON clause.
-    // Customers with no work order in that range are preserved, with null
-    // work-order columns. TOP (1000) is applied after ORDER BY. A null
-    // CustomerName is replaced so the column is never null.
+    // The join is an inner join, and the date range is in the ON clause.
+    // Customers with no work order in that range are excluded.
+    // CustomerStatus is inner-joined so the customer
+    // account status is returned with each row. TOP (1000) is applied after
+    // ORDER BY. A null CustomerName is replaced so the column is never null.
     private const string WorkOrdersBetweenSql = """
         SELECT TOP (1000)
             wo.WorkOrderID,
             COALESCE(c.CustomerName, N'(no name)') AS CustomerName,
+            c.AccountNumber,
+            cs.StatusName AS CustomerStatus,
             wo.Status,
-            wo.DueDate
+            wo.DueDate,
+            wo.WorkOrderAmount AS Amount
         FROM Customers AS c
-        LEFT OUTER JOIN WorkOrders AS wo
+        INNER JOIN CustomerStatus AS cs
+            ON cs.CustomerStatusID = c.CustomerStatusID
+        INNER JOIN WorkOrders AS wo
             ON wo.CustomerID = c.CustomerID
             AND wo.DueDate >= @StartDate
             AND wo.DueDate < @EndDateExclusive
-        ORDER BY COALESCE(c.CustomerName, N'(no name)'), wo.DueDate, wo.WorkOrderID;
+        ORDER BY AccountNumber ASC, DueDate ASC;
         """;
 
     // INNER JOIN keeps only customers who have at least one work order in
     // the date range. GROUP BY collapses those rows into one total per customer.
     private const string CustomerWorkOrderSummaryBetweenSql = """
         SELECT
-            c.CustomerID,
+            c.AccountNumber,
             COALESCE(c.CustomerName, N'(no name)') AS CustomerName,
             COUNT(*) AS WorkOrderCount,
             SUM(wo.WorkOrderAmount) AS TotalWorkOrderAmount,
@@ -74,8 +81,8 @@ public sealed class WorkOrderRepository
             ON wo.CustomerID = c.CustomerID
         WHERE wo.DueDate >= @StartDate
             AND wo.DueDate < @EndDateExclusive
-        GROUP BY c.CustomerID, COALESCE(c.CustomerName, N'(no name)')
-        ORDER BY COALESCE(c.CustomerName, N'(no name)'), c.CustomerID;
+        GROUP BY c.AccountNumber, COALESCE(c.CustomerName, N'(no name)')
+        ORDER BY COALESCE(c.CustomerName, N'(no name)'), c.AccountNumber;
         """;
 
     public WorkOrderRepository(string connectionString)
@@ -119,9 +126,12 @@ public sealed class WorkOrderRepository
         {
             results.Add(new WorkOrderSummary(
                 WorkOrderId: ReadInt32(reader, "WorkOrderID"),
+                AccountNumber: ReadString(reader, "AccountNumber"),
                 CustomerName: ReadString(reader, "CustomerName") ?? "(no name)",
+                CustomerStatus: ReadString(reader, "CustomerStatus"),
                 Status: ReadString(reader, "Status"),
-                DueDate: ReadDateTime(reader, "DueDate")));
+                DueDate: ReadDateTime(reader, "DueDate"),
+                Amount: ReadDecimal(reader, "Amount")));
         }
 
         return results;
@@ -150,9 +160,12 @@ public sealed class WorkOrderRepository
         {
             results.Add(new WorkOrderSummary(
                 WorkOrderId: ReadInt32(reader, "WorkOrderID"),
+                AccountNumber: ReadString(reader, "AccountNumber"),
                 CustomerName: ReadString(reader, "CustomerName") ?? "(no name)",
+                CustomerStatus: ReadString(reader, "CustomerStatus"),
                 Status: ReadString(reader, "Status"),
-                DueDate: ReadDateTime(reader, "DueDate")));
+                DueDate: ReadDateTime(reader, "DueDate"),
+                Amount: ReadDecimal(reader, "Amount")));
         }
 
         return results;
@@ -188,7 +201,7 @@ public sealed class WorkOrderRepository
         while (reader.Read())
         {
             results.Add(new CustomerWorkOrderSummary(
-                CustomerId: reader.GetInt32(reader.GetOrdinal("CustomerID")),
+                AccountNumber: ReadString(reader, "AccountNumber") ?? string.Empty,
                 CustomerName: ReadString(reader, "CustomerName") ?? "(no name)",
                 WorkOrderCount: reader.GetInt32(reader.GetOrdinal("WorkOrderCount")),
                 TotalWorkOrderAmount: reader.GetDecimal(reader.GetOrdinal("TotalWorkOrderAmount")),
@@ -221,7 +234,7 @@ public sealed class WorkOrderRepository
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
             results.Add(new CustomerWorkOrderSummary(
-                CustomerId: reader.GetInt32(reader.GetOrdinal("CustomerID")),
+                AccountNumber: ReadString(reader, "AccountNumber") ?? string.Empty,
                 CustomerName: ReadString(reader, "CustomerName") ?? "(no name)",
                 WorkOrderCount: reader.GetInt32(reader.GetOrdinal("WorkOrderCount")),
                 TotalWorkOrderAmount: reader.GetDecimal(reader.GetOrdinal("TotalWorkOrderAmount")),
@@ -263,5 +276,11 @@ public sealed class WorkOrderRepository
     {
         var ordinal = reader.GetOrdinal(column);
         return reader.IsDBNull(ordinal) ? null : reader.GetDateTime(ordinal);
+    }
+
+    private static decimal? ReadDecimal(SqlDataReader reader, string column)
+    {
+        var ordinal = reader.GetOrdinal(column);
+        return reader.IsDBNull(ordinal) ? null : reader.GetDecimal(ordinal);
     }
 }

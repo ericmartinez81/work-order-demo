@@ -12,6 +12,7 @@ partial class MainForm
     private Label endDateLabel = null!;
     private DateTimePicker endDatePicker = null!;
     private Button loadButton = null!;
+    private CheckBox showFiveDecimalsCheckBox = null!;
     private SplitContainer resultsSplit = null!;
     private Label workOrdersHeader = null!;
     private DataGridView workOrdersGrid = null!;
@@ -40,6 +41,7 @@ partial class MainForm
         endDateLabel = new Label();
         endDatePicker = new DateTimePicker();
         loadButton = new Button();
+        showFiveDecimalsCheckBox = new CheckBox();
         resultsSplit = new SplitContainer();
         workOrdersHeader = new Label();
         workOrdersGrid = new DataGridView();
@@ -79,6 +81,7 @@ partial class MainForm
         filterPanel.Controls.Add(endDateLabel);
         filterPanel.Controls.Add(endDatePicker);
         filterPanel.Controls.Add(loadButton);
+        filterPanel.Controls.Add(showFiveDecimalsCheckBox);
         filterPanel.Dock = DockStyle.Fill;
         filterPanel.Location = new Point(15, 15);
         filterPanel.Name = "filterPanel";
@@ -131,6 +134,18 @@ partial class MainForm
         loadButton.Text = "Load";
         loadButton.UseVisualStyleBackColor = true;
         loadButton.Click += loadButton_Click;
+
+        // showFiveDecimalsCheckBox
+        showFiveDecimalsCheckBox.Anchor = AnchorStyles.Left;
+        showFiveDecimalsCheckBox.AutoSize = true;
+        showFiveDecimalsCheckBox.Location = new Point(560, 10);
+        showFiveDecimalsCheckBox.Margin = new Padding(12, 10, 3, 3);
+        showFiveDecimalsCheckBox.Name = "showFiveDecimalsCheckBox";
+        showFiveDecimalsCheckBox.Size = new Size(118, 19);
+        showFiveDecimalsCheckBox.TabIndex = 5;
+        showFiveDecimalsCheckBox.Text = "Show 5 decimals";
+        showFiveDecimalsCheckBox.UseVisualStyleBackColor = true;
+        showFiveDecimalsCheckBox.CheckedChanged += showFiveDecimalsCheckBox_CheckedChanged;
 
         // resultsSplit
         resultsSplit.Dock = DockStyle.Fill;

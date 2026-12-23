@@ -5,6 +5,9 @@ namespace WorkOrders;
 /// </summary>
 public sealed record WorkOrderSummary(
     int? WorkOrderId,
+    string? AccountNumber,
     string CustomerName,
+    string? CustomerStatus,
     string? Status,
-    DateTime? DueDate);
+    DateTime? DueDate,
+    decimal? Amount);

@@ -98,12 +98,14 @@ public partial class MainForm : Form
             var summaries = await summariesTask;
 
             workOrdersGrid.DataSource = orders;
-            customerSummaryGrid.DataSource = summaries;
+            customerSummaryGrid.DataSource = summaries
+                .OrderBy(row => row.AccountNumber)
+                .ToList();
 
             var billedTotal = summaries.Sum(row => row.TotalWorkOrderAmount);
             SetStatus(
                 $"{orders.Count} work-order row(s), {summaries.Count} customer summary row(s). " +
-                $"Customer total: {billedTotal:N5}.");
+                $"Customer total: {billedTotal.ToString(AmountFormat)}.");
         }
         catch (OperationCanceledException)
         {
@@ -147,24 +149,27 @@ public partial class MainForm : Form
     {
         workOrdersGrid.AutoGenerateColumns = false;
         workOrdersGrid.Columns.Clear();
-        workOrdersGrid.Columns.Add(CreateTextColumn("WorkOrderId", "workorderid", 120));
+        workOrdersGrid.Columns.Add(CreateTextColumn("WorkOrderId", "Work Order ID", 120));
+        workOrdersGrid.Columns.Add(CreateTextColumn("AccountNumber", "Account Number", 120));
         workOrdersGrid.Columns.Add(CreateTextColumn("CustomerName", "Customer Name", 220));
+        workOrdersGrid.Columns.Add(CreateTextColumn("CustomerStatus", "Customer Status", 140));
         workOrdersGrid.Columns.Add(CreateTextColumn("Status", "Work Order Status", 160));
         workOrdersGrid.Columns.Add(CreateTextColumn("DueDate", "Due Date", 120, "yyyy-MM-dd"));
+        workOrdersGrid.Columns.Add(CreateTextColumn("Amount", "Amount", 120, AmountFormat));
     }
 
     private void ConfigureCustomerSummaryGrid()
     {
         customerSummaryGrid.AutoGenerateColumns = false;
         customerSummaryGrid.Columns.Clear();
-        customerSummaryGrid.Columns.Add(CreateTextColumn("CustomerId", "Customer ID", 110));
+        customerSummaryGrid.Columns.Add(CreateTextColumn("AccountNumber", "Account Number", 120));
         customerSummaryGrid.Columns.Add(CreateTextColumn("CustomerName", "Customer Name", 220));
         customerSummaryGrid.Columns.Add(CreateTextColumn("WorkOrderCount", "Work Orders", 120));
         customerSummaryGrid.Columns.Add(CreateTextColumn(
             "TotalWorkOrderAmount",
             "Total Amount",
             140,
-            "N5"));
+            AmountFormat));
         customerSummaryGrid.Columns.Add(CreateTextColumn(
             "EarliestDueDate",
             "Earliest Due",
@@ -202,11 +207,36 @@ public partial class MainForm : Form
         return column;
     }
 
+    private string AmountFormat => showFiveDecimalsCheckBox.Checked ? "N5" : "N2";
+
+    private void showFiveDecimalsCheckBox_CheckedChanged(object sender, EventArgs e)
+    {
+        ApplyAmountFormats();
+    }
+
+    private void ApplyAmountFormats()
+    {
+        var format = AmountFormat;
+        if (workOrdersGrid.Columns["Amount"] is DataGridViewColumn amountColumn)
+        {
+            amountColumn.DefaultCellStyle.Format = format;
+        }
+
+        if (customerSummaryGrid.Columns["TotalWorkOrderAmount"] is DataGridViewColumn totalColumn)
+        {
+            totalColumn.DefaultCellStyle.Format = format;
+        }
+
+        workOrdersGrid.Refresh();
+        customerSummaryGrid.Refresh();
+    }
+
     private void SetBusy(bool busy)
     {
         loadButton.Enabled = !busy;
         startDatePicker.Enabled = !busy;
         endDatePicker.Enabled = !busy;
+        showFiveDecimalsCheckBox.Enabled = !busy;
         UseWaitCursor = busy;
         loadButton.Text = busy ? "Loading..." : "Load";
     }
