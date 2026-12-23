@@ -13,6 +13,7 @@ partial class MainForm
     private DateTimePicker endDatePicker = null!;
     private Button loadButton = null!;
     private CheckBox sampleDataCheckBox = null!;
+    private CheckBox showFiveDecimalsCheckBox = null!;
     private SplitContainer resultsSplit = null!;
     private Label workOrdersHeader = null!;
     private DataGridView workOrdersGrid = null!;
@@ -42,6 +43,7 @@ partial class MainForm
         endDatePicker = new DateTimePicker();
         loadButton = new Button();
         sampleDataCheckBox = new CheckBox();
+        showFiveDecimalsCheckBox = new CheckBox();
         resultsSplit = new SplitContainer();
         workOrdersHeader = new Label();
         workOrdersGrid = new DataGridView();
@@ -72,7 +74,7 @@ partial class MainForm
         rootLayout.RowCount = 2;
         rootLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));
         rootLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        rootLayout.Size = new Size(984, 619);
+        rootLayout.Size = new Size(1184, 619);
         rootLayout.TabIndex = 0;
 
         // filterPanel
@@ -82,10 +84,11 @@ partial class MainForm
         filterPanel.Controls.Add(endDatePicker);
         filterPanel.Controls.Add(loadButton);
         filterPanel.Controls.Add(sampleDataCheckBox);
+        filterPanel.Controls.Add(showFiveDecimalsCheckBox);
         filterPanel.Dock = DockStyle.Fill;
         filterPanel.Location = new Point(15, 15);
         filterPanel.Name = "filterPanel";
-        filterPanel.Size = new Size(954, 46);
+        filterPanel.Size = new Size(1154, 46);
         filterPanel.TabIndex = 0;
         filterPanel.WrapContents = false;
 
@@ -148,6 +151,18 @@ partial class MainForm
         sampleDataCheckBox.UseVisualStyleBackColor = true;
         sampleDataCheckBox.CheckedChanged += sampleDataCheckBox_CheckedChanged;
 
+        // showFiveDecimalsCheckBox
+        showFiveDecimalsCheckBox.Anchor = AnchorStyles.Left;
+        showFiveDecimalsCheckBox.AutoSize = true;
+        showFiveDecimalsCheckBox.Location = new Point(771, 10);
+        showFiveDecimalsCheckBox.Margin = new Padding(12, 10, 3, 3);
+        showFiveDecimalsCheckBox.Name = "showFiveDecimalsCheckBox";
+        showFiveDecimalsCheckBox.Size = new Size(118, 19);
+        showFiveDecimalsCheckBox.TabIndex = 6;
+        showFiveDecimalsCheckBox.Text = "Show 5 decimals";
+        showFiveDecimalsCheckBox.UseVisualStyleBackColor = true;
+        showFiveDecimalsCheckBox.CheckedChanged += showFiveDecimalsCheckBox_CheckedChanged;
+
         // resultsSplit
         resultsSplit.Dock = DockStyle.Fill;
         resultsSplit.Location = new Point(15, 67);
@@ -159,7 +174,7 @@ partial class MainForm
         resultsSplit.Panel2.Controls.Add(customerSummaryGrid);
         resultsSplit.Panel2.Controls.Add(customerSummaryHeader);
         resultsSplit.Panel2.Padding = new Padding(0, 6, 0, 0);
-        resultsSplit.Size = new Size(954, 548);
+        resultsSplit.Size = new Size(1154, 548);
         resultsSplit.SplitterDistance = 280;
         resultsSplit.TabIndex = 1;
 
@@ -169,7 +184,7 @@ partial class MainForm
         workOrdersHeader.Location = new Point(0, 0);
         workOrdersHeader.Name = "workOrdersHeader";
         workOrdersHeader.Padding = new Padding(0, 0, 0, 4);
-        workOrdersHeader.Size = new Size(954, 24);
+        workOrdersHeader.Size = new Size(1154, 24);
         workOrdersHeader.TabIndex = 0;
         workOrdersHeader.Text = "Work orders";
 
@@ -182,7 +197,7 @@ partial class MainForm
         customerSummaryHeader.Location = new Point(0, 6);
         customerSummaryHeader.Name = "customerSummaryHeader";
         customerSummaryHeader.Padding = new Padding(0, 0, 0, 4);
-        customerSummaryHeader.Size = new Size(954, 24);
+        customerSummaryHeader.Size = new Size(1154, 24);
         customerSummaryHeader.TabIndex = 0;
         customerSummaryHeader.Text = "Customer work-order summaries";
 
@@ -193,7 +208,7 @@ partial class MainForm
         statusStrip.Items.AddRange(new ToolStripItem[] { statusLabel });
         statusStrip.Location = new Point(0, 619);
         statusStrip.Name = "statusStrip";
-        statusStrip.Size = new Size(984, 22);
+        statusStrip.Size = new Size(1184, 22);
         statusStrip.TabIndex = 1;
         statusStrip.Text = "statusStrip";
 
@@ -208,11 +223,11 @@ partial class MainForm
         AcceptButton = loadButton;
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
-        ClientSize = new Size(984, 641);
+        ClientSize = new Size(1184, 641);
         Controls.Add(rootLayout);
         Controls.Add(statusStrip);
         Font = new Font("Segoe UI", 9F);
-        MinimumSize = new Size(920, 520);
+        MinimumSize = new Size(1100, 520);
         Name = "MainForm";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Work Orders";

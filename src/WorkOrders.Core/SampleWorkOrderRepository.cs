@@ -9,10 +9,10 @@ public sealed class SampleWorkOrderRepository
 {
     private static readonly SampleCustomer[] Customers =
     [
-        new(1, "Northwind Tools"),
-        new(2, "Contoso Fabrication"),
-        new(3, "Harbor Maintenance"),
-        new(4, null)
+        new(1, "1001", "Northwind Tools", "Active"),
+        new(2, "1002", "Contoso Fabrication", "Inactive"),
+        new(3, "1003", "Harbor Maintenance", "Suspended Non-Pay"),
+        new(4, "1004", null, "Suspended Non-Pay")
     ];
 
     // Amounts keep numeric(18, 5) precision. Rows 1001-1004 match schema.sql.
@@ -31,9 +31,9 @@ public sealed class SampleWorkOrderRepository
     ];
 
     /// <summary>
-    /// Returns the same shape as the SQL Server left-join query: customers
-    /// with no work order in the date range still appear, with null work-order
-    /// columns. Results are capped at 1000 rows.
+    /// Returns the same shape as the SQL Server inner-join query: only work
+    /// orders in the date range, sorted by account number then due date.
+    /// Results are capped at 1000 rows.
     /// </summary>
     public List<WorkOrderSummary> GetWorkOrdersBetween(DateTime startDate, DateTime endDate)
     {
@@ -43,17 +43,16 @@ public sealed class SampleWorkOrderRepository
             from customer in Customers
             join workOrder in WorkOrders
                 on customer.CustomerId equals workOrder.CustomerId
-                into customerOrders
-            from workOrder in customerOrders
-                .Where(order => order.DueDate >= rangeStart && order.DueDate < endExclusive)
-                .DefaultIfEmpty()
-            let customerName = DisplayName(customer.CustomerName)
-            orderby customerName, workOrder?.DueDate, workOrder?.WorkOrderId
+            where workOrder.DueDate >= rangeStart && workOrder.DueDate < endExclusive
+            orderby customer.AccountNumber, workOrder.DueDate
             select new WorkOrderSummary(
-                WorkOrderId: workOrder?.WorkOrderId,
-                CustomerName: customerName,
-                Status: workOrder?.Status,
-                DueDate: workOrder?.DueDate);
+                WorkOrderId: workOrder.WorkOrderId,
+                AccountNumber: customer.AccountNumber,
+                CustomerName: DisplayName(customer.CustomerName),
+                CustomerStatus: customer.CustomerStatus,
+                Status: workOrder.Status,
+                DueDate: workOrder.DueDate,
+                Amount: workOrder.WorkOrderAmount);
 
         return rows.Take(1000).ToList();
     }
@@ -85,9 +84,9 @@ public sealed class SampleWorkOrderRepository
             group workOrder by customer
             into customerGroup
             let customerName = DisplayName(customerGroup.Key.CustomerName)
-            orderby customerName, customerGroup.Key.CustomerId
+            orderby customerName, customerGroup.Key.AccountNumber
             select new CustomerWorkOrderSummary(
-                CustomerId: customerGroup.Key.CustomerId,
+                AccountNumber: customerGroup.Key.AccountNumber,
                 CustomerName: customerName,
                 WorkOrderCount: customerGroup.Count(),
                 TotalWorkOrderAmount: customerGroup.Sum(order => order.WorkOrderAmount),
@@ -122,7 +121,11 @@ public sealed class SampleWorkOrderRepository
     private static string DisplayName(string? customerName) =>
         string.IsNullOrWhiteSpace(customerName) ? "(no name)" : customerName;
 
-    private sealed record SampleCustomer(int CustomerId, string? CustomerName);
+    private sealed record SampleCustomer(
+        int CustomerId,
+        string AccountNumber,
+        string? CustomerName,
+        string CustomerStatus);
 
     private sealed record SampleWorkOrder(
         int WorkOrderId,
