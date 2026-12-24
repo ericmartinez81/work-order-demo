@@ -60,21 +60,24 @@ internal static class GridExport
 
     private static readonly string[] WorkOrderHeaders =
     [
-        "Work Order ID",
         "Account Number",
         "Customer Name",
         "Customer Status",
-        "Work Order Status",
+        "Past Due Amount",
+        "Work Order No",
+        "Work Order Stat",
         "Due Date",
-        "Amount"
+        "Work Order Amt"
     ];
 
     private static readonly string[] SummaryHeaders =
     [
         "Account Number",
         "Customer Name",
+        "Customer Status",
+        "Past-Due Balance",
         "Work Orders",
-        "Total Amount",
+        "WO Amt in Range",
         "Earliest Due",
         "Latest Due"
     ];
@@ -96,13 +99,14 @@ internal static class GridExport
         {
             var row = rows[i];
             var excelRow = i + 2;
-            SetNumberOrBlank(sheet.Cell(excelRow, 1), row.WorkOrderId);
-            sheet.Cell(excelRow, 2).Value = row.AccountNumber ?? string.Empty;
-            sheet.Cell(excelRow, 3).Value = row.CustomerName;
-            sheet.Cell(excelRow, 4).Value = row.CustomerStatus ?? string.Empty;
-            sheet.Cell(excelRow, 5).Value = row.Status ?? string.Empty;
-            SetDateOrBlank(sheet.Cell(excelRow, 6), row.DueDate);
-            SetAmountOrBlank(sheet.Cell(excelRow, 7), row.Amount, excelAmountFormat);
+            sheet.Cell(excelRow, 1).Value = row.AccountNumber ?? string.Empty;
+            sheet.Cell(excelRow, 2).Value = row.CustomerName;
+            sheet.Cell(excelRow, 3).Value = row.CustomerStatus ?? string.Empty;
+            SetAmountOrBlank(sheet.Cell(excelRow, 4), row.PastDueBalance, excelAmountFormat);
+            SetNumberOrBlank(sheet.Cell(excelRow, 5), row.WorkOrderId);
+            sheet.Cell(excelRow, 6).Value = row.Status ?? string.Empty;
+            SetDateOrBlank(sheet.Cell(excelRow, 7), row.DueDate);
+            SetAmountOrBlank(sheet.Cell(excelRow, 8), row.Amount, excelAmountFormat);
         }
 
         FinishSheet(sheet, WorkOrderHeaders.Length);
@@ -125,10 +129,12 @@ internal static class GridExport
             var excelRow = i + 2;
             sheet.Cell(excelRow, 1).Value = row.AccountNumber;
             sheet.Cell(excelRow, 2).Value = row.CustomerName;
-            sheet.Cell(excelRow, 3).Value = row.WorkOrderCount;
-            SetAmountOrBlank(sheet.Cell(excelRow, 4), row.TotalWorkOrderAmount, excelAmountFormat);
-            SetDateOrBlank(sheet.Cell(excelRow, 5), row.EarliestDueDate);
-            SetDateOrBlank(sheet.Cell(excelRow, 6), row.LatestDueDate);
+            sheet.Cell(excelRow, 3).Value = row.CustomerStatus;
+            SetAmountOrBlank(sheet.Cell(excelRow, 4), row.PastDueBalance, excelAmountFormat);
+            sheet.Cell(excelRow, 5).Value = row.WorkOrderCount;
+            SetAmountOrBlank(sheet.Cell(excelRow, 6), row.TotalWorkOrderAmount, excelAmountFormat);
+            SetDateOrBlank(sheet.Cell(excelRow, 7), row.EarliestDueDate);
+            SetDateOrBlank(sheet.Cell(excelRow, 8), row.LatestDueDate);
         }
 
         FinishSheet(sheet, SummaryHeaders.Length);
@@ -194,10 +200,11 @@ internal static class GridExport
 
     private static IEnumerable<string> WorkOrderCsvValues(WorkOrderSummary row, string amountFormat) =>
     [
-        row.WorkOrderId?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
         row.AccountNumber ?? string.Empty,
         row.CustomerName,
         row.CustomerStatus ?? string.Empty,
+        row.PastDueBalance?.ToString(amountFormat, CultureInfo.InvariantCulture) ?? string.Empty,
+        row.WorkOrderId?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
         row.Status ?? string.Empty,
         row.DueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty,
         row.Amount?.ToString(amountFormat, CultureInfo.InvariantCulture) ?? string.Empty
@@ -207,6 +214,8 @@ internal static class GridExport
     [
         row.AccountNumber,
         row.CustomerName,
+        row.CustomerStatus,
+        row.PastDueBalance.ToString(amountFormat, CultureInfo.InvariantCulture),
         row.WorkOrderCount.ToString(CultureInfo.InvariantCulture),
         row.TotalWorkOrderAmount.ToString(amountFormat, CultureInfo.InvariantCulture),
         row.EarliestDueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
