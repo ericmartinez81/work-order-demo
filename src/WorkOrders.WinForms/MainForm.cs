@@ -8,6 +8,7 @@ public partial class MainForm : Form
     private readonly string _connectionString;
     private readonly WorkOrderRepository? _repository;
     private CancellationTokenSource? _loadCts;
+    private bool _busy;
 
     public MainForm()
     {
@@ -19,6 +20,7 @@ public partial class MainForm : Form
 
         ConfigureWorkOrderGrid();
         ConfigureCustomerSummaryGrid();
+        UpdateExportButtons();
 
         if (string.IsNullOrWhiteSpace(_connectionString))
         {
@@ -101,6 +103,7 @@ public partial class MainForm : Form
             customerSummaryGrid.DataSource = summaries
                 .OrderBy(row => row.AccountNumber)
                 .ToList();
+            UpdateExportButtons();
 
             var billedTotal = summaries.Sum(row => row.TotalWorkOrderAmount);
             SetStatus(
@@ -214,6 +217,92 @@ public partial class MainForm : Form
         ApplyAmountFormats();
     }
 
+    private void exportWorkOrdersButton_Click(object sender, EventArgs e)
+    {
+        ExportGrid(
+            "Export work orders",
+            "work-orders",
+            path => GridExport.ExportWorkOrders(path, GetBoundRows<WorkOrderSummary>(workOrdersGrid), AmountFormat));
+    }
+
+    private void exportCustomerSummaryButton_Click(object sender, EventArgs e)
+    {
+        ExportGrid(
+            "Export customer summary",
+            "customer-summary",
+            path => GridExport.ExportCustomerSummaries(
+                path,
+                GetBoundRows<CustomerWorkOrderSummary>(customerSummaryGrid),
+                AmountFormat));
+    }
+
+    private void ExportGrid(string dialogTitle, string defaultFileName, Action<string> export)
+    {
+        using var dialog = new SaveFileDialog
+        {
+            Title = dialogTitle,
+            Filter = "Excel workbook (*.xlsx)|*.xlsx|CSV file (*.csv)|*.csv",
+            DefaultExt = "xlsx",
+            AddExtension = true,
+            OverwritePrompt = true,
+            FileName = defaultFileName
+        };
+
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+
+        try
+        {
+            export(dialog.FileName);
+            SetStatus($"Exported to {dialog.FileName}.");
+        }
+        catch (Exception ex) when (GridExport.IsFileInUse(ex))
+        {
+            SetStatus("The export file is in use.");
+            ShowFriendlyError(
+                "File in use",
+                "The selected file is open in another program. Close it and try exporting again.");
+        }
+        catch (UnauthorizedAccessException)
+        {
+            SetStatus("The export file could not be written.");
+            ShowFriendlyError(
+                "Export failed",
+                "The application could not write to the selected file. Choose a different folder or file name.");
+        }
+        catch (IOException ex)
+        {
+            SetStatus("The export file could not be written.");
+            ShowFriendlyError("Export failed", ex.Message);
+        }
+        catch (Exception ex)
+        {
+            SetStatus("Unexpected error while exporting.");
+            ShowFriendlyError("Export failed", ex.Message);
+        }
+    }
+
+    private static List<T> GetBoundRows<T>(DataGridView grid)
+    {
+        var rows = new List<T>();
+        foreach (DataGridViewRow row in grid.Rows)
+        {
+            if (row.IsNewRow)
+            {
+                continue;
+            }
+
+            if (row.DataBoundItem is T item)
+            {
+                rows.Add(item);
+            }
+        }
+
+        return rows;
+    }
+
     private void ApplyAmountFormats()
     {
         var format = AmountFormat;
@@ -233,12 +322,20 @@ public partial class MainForm : Form
 
     private void SetBusy(bool busy)
     {
+        _busy = busy;
         loadButton.Enabled = !busy;
         startDatePicker.Enabled = !busy;
         endDatePicker.Enabled = !busy;
         showFiveDecimalsCheckBox.Enabled = !busy;
+        UpdateExportButtons();
         UseWaitCursor = busy;
         loadButton.Text = busy ? "Loading..." : "Load";
+    }
+
+    private void UpdateExportButtons()
+    {
+        exportWorkOrdersButton.Enabled = !_busy && workOrdersGrid.DataSource is not null;
+        exportCustomerSummaryButton.Enabled = !_busy && customerSummaryGrid.DataSource is not null;
     }
 
     private void SetStatus(string message)
@@ -250,6 +347,7 @@ public partial class MainForm : Form
     {
         workOrdersGrid.DataSource = null;
         customerSummaryGrid.DataSource = null;
+        UpdateExportButtons();
     }
 
     private string DescribeConnectionSource()
