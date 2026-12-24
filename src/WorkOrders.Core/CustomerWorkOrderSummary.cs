@@ -6,6 +6,8 @@ namespace WorkOrders;
 public sealed record CustomerWorkOrderSummary(
     string AccountNumber,
     string CustomerName,
+    string CustomerStatus,
+    decimal PastDueBalance,
     int WorkOrderCount,
     decimal TotalWorkOrderAmount,
     DateTime EarliestDueDate,

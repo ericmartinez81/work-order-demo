@@ -55,7 +55,8 @@ public sealed class WorkOrderRepository
             cs.StatusName AS CustomerStatus,
             wo.Status,
             wo.DueDate,
-            wo.WorkOrderAmount AS Amount
+            wo.WorkOrderAmount AS Amount,
+            c.PastDueBalance
         FROM Customers AS c
         INNER JOIN CustomerStatus AS cs
             ON cs.CustomerStatusID = c.CustomerStatusID
@@ -72,16 +73,20 @@ public sealed class WorkOrderRepository
         SELECT
             c.AccountNumber,
             COALESCE(c.CustomerName, N'(no name)') AS CustomerName,
+            cs.StatusName AS CustomerStatus,
+            c.PastDueBalance,
             COUNT(*) AS WorkOrderCount,
             SUM(wo.WorkOrderAmount) AS TotalWorkOrderAmount,
             MIN(wo.DueDate) AS EarliestDueDate,
             MAX(wo.DueDate) AS LatestDueDate
         FROM Customers AS c
+        INNER JOIN CustomerStatus AS cs
+            ON cs.CustomerStatusID = c.CustomerStatusID
         INNER JOIN WorkOrders AS wo
             ON wo.CustomerID = c.CustomerID
         WHERE wo.DueDate >= @StartDate
             AND wo.DueDate < @EndDateExclusive
-        GROUP BY c.AccountNumber, COALESCE(c.CustomerName, N'(no name)')
+        GROUP BY c.AccountNumber, COALESCE(c.CustomerName, N'(no name)'), cs.StatusName, c.PastDueBalance
         ORDER BY COALESCE(c.CustomerName, N'(no name)'), c.AccountNumber;
         """;
 
@@ -131,7 +136,8 @@ public sealed class WorkOrderRepository
                 CustomerStatus: ReadString(reader, "CustomerStatus"),
                 Status: ReadString(reader, "Status"),
                 DueDate: ReadDateTime(reader, "DueDate"),
-                Amount: ReadDecimal(reader, "Amount")));
+                Amount: ReadDecimal(reader, "Amount"),
+                PastDueBalance: ReadDecimal(reader, "PastDueBalance")));
         }
 
         return results;
@@ -165,7 +171,8 @@ public sealed class WorkOrderRepository
                 CustomerStatus: ReadString(reader, "CustomerStatus"),
                 Status: ReadString(reader, "Status"),
                 DueDate: ReadDateTime(reader, "DueDate"),
-                Amount: ReadDecimal(reader, "Amount")));
+                Amount: ReadDecimal(reader, "Amount"),
+                PastDueBalance: ReadDecimal(reader, "PastDueBalance")));
         }
 
         return results;
@@ -200,13 +207,7 @@ public sealed class WorkOrderRepository
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {
-            results.Add(new CustomerWorkOrderSummary(
-                AccountNumber: ReadString(reader, "AccountNumber") ?? string.Empty,
-                CustomerName: ReadString(reader, "CustomerName") ?? "(no name)",
-                WorkOrderCount: reader.GetInt32(reader.GetOrdinal("WorkOrderCount")),
-                TotalWorkOrderAmount: reader.GetDecimal(reader.GetOrdinal("TotalWorkOrderAmount")),
-                EarliestDueDate: reader.GetDateTime(reader.GetOrdinal("EarliestDueDate")),
-                LatestDueDate: reader.GetDateTime(reader.GetOrdinal("LatestDueDate"))));
+            results.Add(ReadCustomerWorkOrderSummary(reader));
         }
 
         return results;
@@ -233,16 +234,23 @@ public sealed class WorkOrderRepository
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
-            results.Add(new CustomerWorkOrderSummary(
-                AccountNumber: ReadString(reader, "AccountNumber") ?? string.Empty,
-                CustomerName: ReadString(reader, "CustomerName") ?? "(no name)",
-                WorkOrderCount: reader.GetInt32(reader.GetOrdinal("WorkOrderCount")),
-                TotalWorkOrderAmount: reader.GetDecimal(reader.GetOrdinal("TotalWorkOrderAmount")),
-                EarliestDueDate: reader.GetDateTime(reader.GetOrdinal("EarliestDueDate")),
-                LatestDueDate: reader.GetDateTime(reader.GetOrdinal("LatestDueDate"))));
+            results.Add(ReadCustomerWorkOrderSummary(reader));
         }
 
         return results;
+    }
+
+    private static CustomerWorkOrderSummary ReadCustomerWorkOrderSummary(SqlDataReader reader)
+    {
+        return new CustomerWorkOrderSummary(
+            AccountNumber: ReadString(reader, "AccountNumber") ?? string.Empty,
+            CustomerName: ReadString(reader, "CustomerName") ?? "(no name)",
+            CustomerStatus: ReadString(reader, "CustomerStatus") ?? string.Empty,
+            PastDueBalance: ReadDecimal(reader, "PastDueBalance") ?? 0m,
+            WorkOrderCount: reader.GetInt32(reader.GetOrdinal("WorkOrderCount")),
+            TotalWorkOrderAmount: reader.GetDecimal(reader.GetOrdinal("TotalWorkOrderAmount")),
+            EarliestDueDate: reader.GetDateTime(reader.GetOrdinal("EarliestDueDate")),
+            LatestDueDate: reader.GetDateTime(reader.GetOrdinal("LatestDueDate")));
     }
 
     private static (DateTime RangeStart, DateTime EndExclusive) GetInclusiveDateRange(
