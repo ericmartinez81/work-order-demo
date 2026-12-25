@@ -213,6 +213,53 @@ public sealed class WorkOrderRepository
         return results;
     }
 
+    private const string WorkOrderServicesSql = """
+        SELECT
+            s.ServiceCode,
+            t.TypeName,
+            s.ServiceAmount
+        FROM WorkOrderServices AS s
+        INNER JOIN ServiceType AS t
+            ON t.ServiceCode = s.ServiceCode
+        WHERE s.WorkOrderID = @WorkOrderID
+        ORDER BY CASE s.ServiceCode
+            WHEN 'RET' THEN 1
+            WHEN 'DEL' THEN 2
+            WHEN 'EXC' THEN 3
+            WHEN 'WAR' THEN 4
+            WHEN 'INS' THEN 5
+            WHEN 'REP' THEN 6
+            WHEN 'INP' THEN 7
+            ELSE 8
+        END;
+        """;
+
+    /// <summary>
+    /// Returns the services for one work order.
+    /// </summary>
+    public async Task<List<WorkOrderService>> GetWorkOrderServicesAsync(
+        int workOrderId,
+        CancellationToken cancellationToken = default)
+    {
+        var results = new List<WorkOrderService>();
+
+        await using var connection = new SqlConnection(_connectionString);
+        await using var command = new SqlCommand(WorkOrderServicesSql, connection);
+        command.Parameters.Add("@WorkOrderID", System.Data.SqlDbType.Int).Value = workOrderId;
+
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            results.Add(new WorkOrderService(
+                ServiceCode: ReadString(reader, "ServiceCode") ?? string.Empty,
+                TypeName: ReadString(reader, "TypeName") ?? string.Empty,
+                ServiceAmount: ReadDecimal(reader, "ServiceAmount") ?? 0m));
+        }
+
+        return results;
+    }
+
     /// <summary>
     /// Asynchronous version of <see cref="GetCustomerWorkOrderSummaryBetween"/>
     /// for UI callers that must keep database work off the UI thread.
