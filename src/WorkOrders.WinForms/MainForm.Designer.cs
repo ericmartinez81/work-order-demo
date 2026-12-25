@@ -13,18 +13,30 @@ partial class MainForm
     private Label endDateLabel = null!;
     private DateTimePicker endDatePicker = null!;
     private Button loadButton = null!;
+    private FlowLayoutPanel rightFilterPanel = null!;
+    private CheckBox highlightPastDueCheckBox = null!;
     private CheckBox showFiveDecimalsCheckBox = null!;
     private Label searchLabel = null!;
     private TextBox searchTextBox = null!;
     private Button exportWorkOrdersButton = null!;
     private Button exportCustomerSummaryButton = null!;
-    private SplitContainer resultsSplit = null!;
+    private Panel customerSummarySection = null!;
+    private TableLayoutPanel workOrderDetailPanel = null!;
+    private Label workOrderDetailHeader = null!;
+    private TableLayoutPanel workOrderDetailMetaPanel = null!;
+    private Label workOrderDetailNumberLabel = null!;
+    private Label workOrderDetailAmountLabel = null!;
+    private Label workOrderDetailLinesLabel = null!;
+    private DataGridView workOrderServicesGrid = null!;
+    private Label workOrderServicesTotalLabel = null!;
+    private Panel workOrdersSection = null!;
     private TableLayoutPanel workOrdersHeaderPanel = null!;
     private Label workOrdersHeader = null!;
     private Panel workOrdersSearchPanel = null!;
     private DataGridView workOrdersGrid = null!;
     private TableLayoutPanel customerSummaryHeaderPanel = null!;
     private Label customerSummaryHeader = null!;
+    private Label pastDueAccountsLabel = null!;
     private Panel customerSummarySearchPanel = null!;
     private Label customerSummarySearchLabel = null!;
     private TextBox customerSummarySearchTextBox = null!;
@@ -56,18 +68,30 @@ partial class MainForm
         endDateLabel = new Label();
         endDatePicker = new DateTimePicker();
         loadButton = new Button();
+        rightFilterPanel = new FlowLayoutPanel();
+        highlightPastDueCheckBox = new CheckBox();
         showFiveDecimalsCheckBox = new CheckBox();
         searchLabel = new Label();
         searchTextBox = new TextBox();
         exportWorkOrdersButton = new Button();
         exportCustomerSummaryButton = new Button();
-        resultsSplit = new SplitContainer();
+        customerSummarySection = new Panel();
+        workOrderDetailPanel = new TableLayoutPanel();
+        workOrderDetailHeader = new Label();
+        workOrderDetailMetaPanel = new TableLayoutPanel();
+        workOrderDetailNumberLabel = new Label();
+        workOrderDetailAmountLabel = new Label();
+        workOrderDetailLinesLabel = new Label();
+        workOrderServicesGrid = new DataGridView();
+        workOrderServicesTotalLabel = new Label();
+        workOrdersSection = new Panel();
         workOrdersHeaderPanel = new TableLayoutPanel();
         workOrdersHeader = new Label();
         workOrdersSearchPanel = new Panel();
         workOrdersGrid = new DataGridView();
         customerSummaryHeaderPanel = new TableLayoutPanel();
         customerSummaryHeader = new Label();
+        pastDueAccountsLabel = new Label();
         customerSummarySearchPanel = new Panel();
         customerSummarySearchLabel = new Label();
         customerSummarySearchTextBox = new TextBox();
@@ -80,15 +104,17 @@ partial class MainForm
         rootLayout.SuspendLayout();
         filterPanel.SuspendLayout();
         leftFilterPanel.SuspendLayout();
-        ((System.ComponentModel.ISupportInitialize)resultsSplit).BeginInit();
-        resultsSplit.Panel1.SuspendLayout();
-        resultsSplit.Panel2.SuspendLayout();
-        resultsSplit.SuspendLayout();
+        rightFilterPanel.SuspendLayout();
+        customerSummarySection.SuspendLayout();
+        workOrderDetailPanel.SuspendLayout();
+        workOrderDetailMetaPanel.SuspendLayout();
+        workOrdersSection.SuspendLayout();
         workOrdersHeaderPanel.SuspendLayout();
         workOrdersSearchPanel.SuspendLayout();
         customerSummaryHeaderPanel.SuspendLayout();
         customerSummarySearchPanel.SuspendLayout();
         pastDueLegendPanel.SuspendLayout();
+        ((System.ComponentModel.ISupportInitialize)workOrderServicesGrid).BeginInit();
         ((System.ComponentModel.ISupportInitialize)workOrdersGrid).BeginInit();
         ((System.ComponentModel.ISupportInitialize)customerSummaryGrid).BeginInit();
         statusStrip.SuspendLayout();
@@ -98,17 +124,21 @@ partial class MainForm
         rootLayout.ColumnCount = 1;
         rootLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
         rootLayout.Controls.Add(filterPanel, 0, 0);
-        rootLayout.Controls.Add(resultsSplit, 0, 1);
-        rootLayout.Controls.Add(pastDueLegendPanel, 0, 2);
+        rootLayout.Controls.Add(workOrdersSection, 0, 1);
+        rootLayout.Controls.Add(workOrderDetailPanel, 0, 2);
+        rootLayout.Controls.Add(customerSummarySection, 0, 3);
+        rootLayout.Controls.Add(pastDueLegendPanel, 0, 4);
         rootLayout.Dock = DockStyle.Fill;
         rootLayout.Location = new Point(0, 0);
         rootLayout.Name = "rootLayout";
         rootLayout.Padding = new Padding(12, 12, 12, 4);
-        rootLayout.RowCount = 3;
-        rootLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));
-        rootLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        rootLayout.RowCount = 5;
+        rootLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 64F));
+        rootLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 62F));
+        rootLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 280F));
+        rootLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 38F));
         rootLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 28F));
-        rootLayout.Size = new Size(984, 619);
+        rootLayout.Size = new Size(1144, 870);
         rootLayout.TabIndex = 0;
 
         // filterPanel
@@ -117,13 +147,13 @@ partial class MainForm
         filterPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
         filterPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         filterPanel.Controls.Add(leftFilterPanel, 0, 0);
-        filterPanel.Controls.Add(showFiveDecimalsCheckBox, 2, 0);
+        filterPanel.Controls.Add(rightFilterPanel, 2, 0);
         filterPanel.Dock = DockStyle.Fill;
         filterPanel.Location = new Point(15, 15);
         filterPanel.Name = "filterPanel";
         filterPanel.RowCount = 1;
         filterPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-        filterPanel.Size = new Size(954, 46);
+        filterPanel.Size = new Size(954, 58);
         filterPanel.TabIndex = 0;
 
         // leftFilterPanel
@@ -134,6 +164,8 @@ partial class MainForm
         leftFilterPanel.Controls.Add(endDateLabel);
         leftFilterPanel.Controls.Add(endDatePicker);
         leftFilterPanel.Controls.Add(loadButton);
+        leftFilterPanel.Controls.Add(exportWorkOrdersButton);
+        leftFilterPanel.Controls.Add(exportCustomerSummaryButton);
         leftFilterPanel.Dock = DockStyle.Fill;
         leftFilterPanel.Location = new Point(0, 0);
         leftFilterPanel.Margin = new Padding(0);
@@ -188,22 +220,50 @@ partial class MainForm
         loadButton.UseVisualStyleBackColor = true;
         loadButton.Click += loadButton_Click;
 
+        // rightFilterPanel
+        rightFilterPanel.Anchor = AnchorStyles.Right;
+        rightFilterPanel.AutoSize = true;
+        rightFilterPanel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        rightFilterPanel.Controls.Add(highlightPastDueCheckBox);
+        rightFilterPanel.Controls.Add(showFiveDecimalsCheckBox);
+        rightFilterPanel.FlowDirection = FlowDirection.TopDown;
+        rightFilterPanel.Location = new Point(700, 4);
+        rightFilterPanel.Margin = new Padding(0);
+        rightFilterPanel.Name = "rightFilterPanel";
+        rightFilterPanel.Size = new Size(180, 48);
+        rightFilterPanel.TabIndex = 5;
+        rightFilterPanel.WrapContents = false;
+
+        // highlightPastDueCheckBox
+        highlightPastDueCheckBox.Anchor = AnchorStyles.Left;
+        highlightPastDueCheckBox.AutoSize = true;
+        highlightPastDueCheckBox.Checked = true;
+        highlightPastDueCheckBox.CheckState = CheckState.Checked;
+        highlightPastDueCheckBox.Location = new Point(3, 6);
+        highlightPastDueCheckBox.Margin = new Padding(12, 2, 3, 0);
+        highlightPastDueCheckBox.Name = "highlightPastDueCheckBox";
+        highlightPastDueCheckBox.Size = new Size(120, 19);
+        highlightPastDueCheckBox.TabIndex = 5;
+        highlightPastDueCheckBox.Text = "Highlight past due";
+        highlightPastDueCheckBox.UseVisualStyleBackColor = true;
+        highlightPastDueCheckBox.CheckedChanged += highlightPastDueCheckBox_CheckedChanged;
+
         // showFiveDecimalsCheckBox
-        showFiveDecimalsCheckBox.Anchor = AnchorStyles.Right;
+        showFiveDecimalsCheckBox.Anchor = AnchorStyles.Left;
         showFiveDecimalsCheckBox.AutoSize = true;
-        showFiveDecimalsCheckBox.Location = new Point(760, 13);
-        showFiveDecimalsCheckBox.Margin = new Padding(12, 10, 3, 3);
+        showFiveDecimalsCheckBox.Location = new Point(140, 6);
+        showFiveDecimalsCheckBox.Margin = new Padding(12, 2, 3, 0);
         showFiveDecimalsCheckBox.Name = "showFiveDecimalsCheckBox";
         showFiveDecimalsCheckBox.Size = new Size(168, 19);
-        showFiveDecimalsCheckBox.TabIndex = 5;
+        showFiveDecimalsCheckBox.TabIndex = 6;
         showFiveDecimalsCheckBox.Text = "Show 5 decimals - for CA and NY";
         showFiveDecimalsCheckBox.UseVisualStyleBackColor = true;
         showFiveDecimalsCheckBox.CheckedChanged += showFiveDecimalsCheckBox_CheckedChanged;
 
         // searchLabel
-        searchLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+        searchLabel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         searchLabel.AutoSize = true;
-        searchLabel.Location = new Point(0, 8);
+        searchLabel.Location = new Point(663, 6);
         searchLabel.Margin = new Padding(0);
         searchLabel.Name = "searchLabel";
         searchLabel.Size = new Size(45, 15);
@@ -212,10 +272,10 @@ partial class MainForm
         searchLabel.TextAlign = ContentAlignment.MiddleLeft;
 
         // searchTextBox
-        searchTextBox.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+        searchTextBox.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         searchTextBox.AutoCompleteMode = AutoCompleteMode.None;
         searchTextBox.AutoCompleteSource = AutoCompleteSource.None;
-        searchTextBox.Location = new Point(57, 4);
+        searchTextBox.Location = new Point(714, 2);
         searchTextBox.Margin = new Padding(0);
         searchTextBox.Name = "searchTextBox";
         searchTextBox.PlaceholderText = string.Empty;
@@ -224,10 +284,10 @@ partial class MainForm
         searchTextBox.TextChanged += searchTextBox_TextChanged;
 
         // exportWorkOrdersButton
-        exportWorkOrdersButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        exportWorkOrdersButton.Anchor = AnchorStyles.Left;
         exportWorkOrdersButton.Enabled = false;
-        exportWorkOrdersButton.Location = new Point(804, 2);
-        exportWorkOrdersButton.Margin = new Padding(0);
+        exportWorkOrdersButton.Location = new Point(560, 6);
+        exportWorkOrdersButton.Margin = new Padding(8, 6, 3, 3);
         exportWorkOrdersButton.Name = "exportWorkOrdersButton";
         exportWorkOrdersButton.Size = new Size(150, 28);
         exportWorkOrdersButton.TabIndex = 2;
@@ -236,10 +296,10 @@ partial class MainForm
         exportWorkOrdersButton.Click += exportWorkOrdersButton_Click;
 
         // exportCustomerSummaryButton
-        exportCustomerSummaryButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        exportCustomerSummaryButton.Anchor = AnchorStyles.Left;
         exportCustomerSummaryButton.Enabled = false;
-        exportCustomerSummaryButton.Location = new Point(774, 2);
-        exportCustomerSummaryButton.Margin = new Padding(0);
+        exportCustomerSummaryButton.Location = new Point(718, 6);
+        exportCustomerSummaryButton.Margin = new Padding(8, 6, 3, 3);
         exportCustomerSummaryButton.Name = "exportCustomerSummaryButton";
         exportCustomerSummaryButton.Size = new Size(180, 28);
         exportCustomerSummaryButton.TabIndex = 1;
@@ -247,22 +307,126 @@ partial class MainForm
         exportCustomerSummaryButton.UseVisualStyleBackColor = true;
         exportCustomerSummaryButton.Click += exportCustomerSummaryButton_Click;
 
-        // resultsSplit
-        resultsSplit.Dock = DockStyle.Fill;
-        resultsSplit.Location = new Point(15, 67);
-        resultsSplit.Name = "resultsSplit";
-        resultsSplit.Orientation = Orientation.Horizontal;
-        resultsSplit.Panel1.Controls.Add(workOrdersGrid);
-        resultsSplit.Panel1.Controls.Add(workOrdersSearchPanel);
-        resultsSplit.Panel1.Controls.Add(workOrdersHeaderPanel);
-        resultsSplit.Panel1.Padding = new Padding(0, 0, 0, 6);
-        resultsSplit.Panel2.Controls.Add(customerSummaryGrid);
-        resultsSplit.Panel2.Controls.Add(customerSummarySearchPanel);
-        resultsSplit.Panel2.Controls.Add(customerSummaryHeaderPanel);
-        resultsSplit.Panel2.Padding = new Padding(0, 6, 0, 0);
-        resultsSplit.Size = new Size(954, 548);
-        resultsSplit.SplitterDistance = 312;
-        resultsSplit.TabIndex = 1;
+        // customerSummarySection
+        customerSummarySection.Controls.Add(customerSummaryGrid);
+        customerSummarySection.Controls.Add(customerSummarySearchPanel);
+        customerSummarySection.Controls.Add(customerSummaryHeaderPanel);
+        customerSummarySection.Dock = DockStyle.Fill;
+        customerSummarySection.Location = new Point(15, 497);
+        customerSummarySection.Margin = new Padding(0);
+        customerSummarySection.Name = "customerSummarySection";
+        customerSummarySection.Padding = new Padding(0, 0, 0, 4);
+        customerSummarySection.Size = new Size(954, 245);
+        customerSummarySection.TabIndex = 3;
+
+        // workOrderDetailPanel
+        workOrderDetailPanel.ColumnCount = 1;
+        workOrderDetailPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        workOrderDetailPanel.Controls.Add(workOrderDetailHeader, 0, 0);
+        workOrderDetailPanel.Controls.Add(workOrderDetailMetaPanel, 0, 1);
+        workOrderDetailPanel.Controls.Add(workOrderServicesGrid, 0, 2);
+        workOrderDetailPanel.Controls.Add(workOrderServicesTotalLabel, 0, 3);
+        workOrderDetailPanel.Dock = DockStyle.Fill;
+        workOrderDetailPanel.Location = new Point(15, 323);
+        workOrderDetailPanel.Margin = new Padding(0, 2, 0, 6);
+        workOrderDetailPanel.Name = "workOrderDetailPanel";
+        workOrderDetailPanel.Padding = new Padding(0);
+        workOrderDetailPanel.RowCount = 4;
+        workOrderDetailPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 28F));
+        workOrderDetailPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 26F));
+        workOrderDetailPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        workOrderDetailPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 28F));
+        workOrderDetailPanel.Size = new Size(1114, 272);
+        workOrderDetailPanel.TabIndex = 2;
+
+        // workOrderDetailHeader
+        workOrderDetailHeader.Dock = DockStyle.Fill;
+        workOrderDetailHeader.Font = new Font("Segoe UI", 9.75F, FontStyle.Bold);
+        workOrderDetailHeader.Location = new Point(0, 0);
+        workOrderDetailHeader.Margin = new Padding(0);
+        workOrderDetailHeader.Name = "workOrderDetailHeader";
+        workOrderDetailHeader.Size = new Size(1114, 28);
+        workOrderDetailHeader.TabIndex = 0;
+        workOrderDetailHeader.Text = "Work order detail";
+        workOrderDetailHeader.TextAlign = ContentAlignment.MiddleLeft;
+
+        // workOrderDetailMetaPanel
+        workOrderDetailMetaPanel.ColumnCount = 3;
+        workOrderDetailMetaPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        workOrderDetailMetaPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        workOrderDetailMetaPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        workOrderDetailMetaPanel.Controls.Add(workOrderDetailNumberLabel, 0, 0);
+        workOrderDetailMetaPanel.Controls.Add(workOrderDetailAmountLabel, 1, 0);
+        workOrderDetailMetaPanel.Controls.Add(workOrderDetailLinesLabel, 2, 0);
+        workOrderDetailMetaPanel.Dock = DockStyle.Fill;
+        workOrderDetailMetaPanel.Location = new Point(0, 28);
+        workOrderDetailMetaPanel.Margin = new Padding(0);
+        workOrderDetailMetaPanel.Name = "workOrderDetailMetaPanel";
+        workOrderDetailMetaPanel.RowCount = 1;
+        workOrderDetailMetaPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        workOrderDetailMetaPanel.Size = new Size(1114, 26);
+        workOrderDetailMetaPanel.TabIndex = 1;
+
+        // workOrderDetailNumberLabel
+        workOrderDetailNumberLabel.Anchor = AnchorStyles.Left;
+        workOrderDetailNumberLabel.AutoSize = true;
+        workOrderDetailNumberLabel.Location = new Point(0, 5);
+        workOrderDetailNumberLabel.Margin = new Padding(0, 0, 24, 0);
+        workOrderDetailNumberLabel.Name = "workOrderDetailNumberLabel";
+        workOrderDetailNumberLabel.Size = new Size(210, 15);
+        workOrderDetailNumberLabel.TabIndex = 0;
+        workOrderDetailNumberLabel.Text = "Select a work order to see its services.";
+        workOrderDetailNumberLabel.TextAlign = ContentAlignment.MiddleLeft;
+
+        // workOrderDetailAmountLabel
+        workOrderDetailAmountLabel.Anchor = AnchorStyles.Left;
+        workOrderDetailAmountLabel.AutoSize = true;
+        workOrderDetailAmountLabel.Location = new Point(234, 5);
+        workOrderDetailAmountLabel.Margin = new Padding(0, 0, 24, 0);
+        workOrderDetailAmountLabel.Name = "workOrderDetailAmountLabel";
+        workOrderDetailAmountLabel.Size = new Size(0, 15);
+        workOrderDetailAmountLabel.TabIndex = 1;
+        workOrderDetailAmountLabel.Text = string.Empty;
+        workOrderDetailAmountLabel.TextAlign = ContentAlignment.MiddleLeft;
+
+        // workOrderDetailLinesLabel
+        workOrderDetailLinesLabel.Anchor = AnchorStyles.Left;
+        workOrderDetailLinesLabel.AutoSize = true;
+        workOrderDetailLinesLabel.Location = new Point(258, 5);
+        workOrderDetailLinesLabel.Margin = new Padding(0);
+        workOrderDetailLinesLabel.Name = "workOrderDetailLinesLabel";
+        workOrderDetailLinesLabel.Size = new Size(0, 15);
+        workOrderDetailLinesLabel.TabIndex = 2;
+        workOrderDetailLinesLabel.Text = string.Empty;
+        workOrderDetailLinesLabel.TextAlign = ContentAlignment.MiddleLeft;
+
+        // workOrderServicesGrid
+        ConfigureReadOnlyGrid(workOrderServicesGrid, "workOrderServicesGrid");
+        workOrderServicesGrid.ColumnHeadersHeight = 28;
+        workOrderServicesGrid.RowTemplate.Height = 28;
+        workOrderServicesGrid.TabIndex = 2;
+
+        // workOrderServicesTotalLabel
+        workOrderServicesTotalLabel.Dock = DockStyle.Fill;
+        workOrderServicesTotalLabel.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+        workOrderServicesTotalLabel.Location = new Point(0, 244);
+        workOrderServicesTotalLabel.Margin = new Padding(0);
+        workOrderServicesTotalLabel.Name = "workOrderServicesTotalLabel";
+        workOrderServicesTotalLabel.Size = new Size(1114, 28);
+        workOrderServicesTotalLabel.TabIndex = 3;
+        workOrderServicesTotalLabel.Text = "Total:";
+        workOrderServicesTotalLabel.TextAlign = ContentAlignment.MiddleLeft;
+
+        // workOrdersSection
+        workOrdersSection.Controls.Add(workOrdersGrid);
+        workOrdersSection.Controls.Add(workOrdersSearchPanel);
+        workOrdersSection.Controls.Add(workOrdersHeaderPanel);
+        workOrdersSection.Dock = DockStyle.Fill;
+        workOrdersSection.Location = new Point(15, 67);
+        workOrdersSection.Margin = new Padding(0, 0, 0, 6);
+        workOrdersSection.Name = "workOrdersSection";
+        workOrdersSection.Size = new Size(954, 250);
+        workOrdersSection.TabIndex = 1;
 
         // workOrdersHeaderPanel
         workOrdersHeaderPanel.ColumnCount = 1;
@@ -290,26 +454,31 @@ partial class MainForm
         workOrdersHeader.TextAlign = ContentAlignment.MiddleLeft;
 
         // workOrdersSearchPanel
-        workOrdersSearchPanel.Controls.Add(searchLabel);
         workOrdersSearchPanel.Controls.Add(searchTextBox);
-        workOrdersSearchPanel.Controls.Add(exportWorkOrdersButton);
+        workOrdersSearchPanel.Controls.Add(searchLabel);
+        workOrdersSearchPanel.Controls.Add(pastDueAccountsLabel);
         workOrdersSearchPanel.Dock = DockStyle.Top;
         workOrdersSearchPanel.Location = new Point(0, 32);
         workOrdersSearchPanel.Margin = new Padding(0);
         workOrdersSearchPanel.Name = "workOrdersSearchPanel";
         workOrdersSearchPanel.Padding = new Padding(0);
-        workOrdersSearchPanel.Size = new Size(954, 32);
-        workOrdersSearchPanel.TabIndex = 1;
+        workOrdersSearchPanel.Size = new Size(954, 28);
+        workOrdersSearchPanel.TabIndex = 2;
+        workOrdersSearchPanel.Visible = true;
 
         // workOrdersGrid
         ConfigureReadOnlyGrid(workOrdersGrid, "workOrdersGrid");
 
         // customerSummaryHeaderPanel
-        customerSummaryHeaderPanel.ColumnCount = 1;
+        customerSummaryHeaderPanel.ColumnCount = 3;
         customerSummaryHeaderPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        customerSummaryHeaderPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        customerSummaryHeaderPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         customerSummaryHeaderPanel.Controls.Add(customerSummaryHeader, 0, 0);
+        customerSummaryHeaderPanel.Controls.Add(customerSummarySearchLabel, 1, 0);
+        customerSummaryHeaderPanel.Controls.Add(customerSummarySearchTextBox, 2, 0);
         customerSummaryHeaderPanel.Dock = DockStyle.Top;
-        customerSummaryHeaderPanel.Location = new Point(0, 6);
+        customerSummaryHeaderPanel.Location = new Point(0, 0);
         customerSummaryHeaderPanel.Margin = new Padding(0);
         customerSummaryHeaderPanel.Name = "customerSummaryHeaderPanel";
         customerSummaryHeaderPanel.Padding = new Padding(0, 0, 0, 4);
@@ -329,23 +498,32 @@ partial class MainForm
         customerSummaryHeader.Text = "Customer work-order summaries";
         customerSummaryHeader.TextAlign = ContentAlignment.MiddleLeft;
 
+        // pastDueAccountsLabel
+        pastDueAccountsLabel.Dock = DockStyle.Fill;
+        pastDueAccountsLabel.Location = new Point(0, 0);
+        pastDueAccountsLabel.Padding = new Padding(0);
+        pastDueAccountsLabel.Margin = new Padding(0);
+        pastDueAccountsLabel.Name = "pastDueAccountsLabel";
+        pastDueAccountsLabel.Size = new Size(954, 28);
+        pastDueAccountsLabel.TabIndex = 1;
+        pastDueAccountsLabel.Text = "0 past due accounts";
+        pastDueAccountsLabel.TextAlign = ContentAlignment.MiddleLeft;
+
         // customerSummarySearchPanel
-        customerSummarySearchPanel.Controls.Add(customerSummarySearchLabel);
-        customerSummarySearchPanel.Controls.Add(customerSummarySearchTextBox);
-        customerSummarySearchPanel.Controls.Add(exportCustomerSummaryButton);
-        customerSummarySearchPanel.Dock = DockStyle.Top;
-        customerSummarySearchPanel.Location = new Point(0, 38);
+        customerSummarySearchPanel.Dock = DockStyle.None;
+        customerSummarySearchPanel.Location = new Point(0, 32);
         customerSummarySearchPanel.Margin = new Padding(0);
         customerSummarySearchPanel.Name = "customerSummarySearchPanel";
         customerSummarySearchPanel.Padding = new Padding(0);
         customerSummarySearchPanel.Size = new Size(954, 32);
         customerSummarySearchPanel.TabIndex = 1;
+        customerSummarySearchPanel.Visible = false;
 
         // customerSummarySearchLabel
-        customerSummarySearchLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+        customerSummarySearchLabel.Anchor = AnchorStyles.Right;
         customerSummarySearchLabel.AutoSize = true;
-        customerSummarySearchLabel.Location = new Point(0, 8);
-        customerSummarySearchLabel.Margin = new Padding(0);
+        customerSummarySearchLabel.Location = new Point(663, 8);
+        customerSummarySearchLabel.Margin = new Padding(0, 6, 8, 0);
         customerSummarySearchLabel.Name = "customerSummarySearchLabel";
         customerSummarySearchLabel.Size = new Size(45, 15);
         customerSummarySearchLabel.TabIndex = 0;
@@ -353,11 +531,11 @@ partial class MainForm
         customerSummarySearchLabel.TextAlign = ContentAlignment.MiddleLeft;
 
         // customerSummarySearchTextBox
-        customerSummarySearchTextBox.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+        customerSummarySearchTextBox.Anchor = AnchorStyles.Right;
         customerSummarySearchTextBox.AutoCompleteMode = AutoCompleteMode.None;
         customerSummarySearchTextBox.AutoCompleteSource = AutoCompleteSource.None;
-        customerSummarySearchTextBox.Location = new Point(57, 4);
-        customerSummarySearchTextBox.Margin = new Padding(0);
+        customerSummarySearchTextBox.Location = new Point(714, 4);
+        customerSummarySearchTextBox.Margin = new Padding(0, 4, 0, 0);
         customerSummarySearchTextBox.Name = "customerSummarySearchTextBox";
         customerSummarySearchTextBox.PlaceholderText = string.Empty;
         customerSummarySearchTextBox.Size = new Size(240, 23);
@@ -371,11 +549,11 @@ partial class MainForm
         pastDueLegendPanel.Controls.Add(pastDueLegendSwatch);
         pastDueLegendPanel.Controls.Add(pastDueLegendLabel);
         pastDueLegendPanel.Dock = DockStyle.Fill;
-        pastDueLegendPanel.Location = new Point(15, 615);
+        pastDueLegendPanel.Location = new Point(15, 742);
         pastDueLegendPanel.Margin = new Padding(3, 2, 3, 0);
         pastDueLegendPanel.Name = "pastDueLegendPanel";
         pastDueLegendPanel.Size = new Size(954, 24);
-        pastDueLegendPanel.TabIndex = 2;
+        pastDueLegendPanel.TabIndex = 4;
         pastDueLegendPanel.WrapContents = false;
 
         // pastDueLegendSwatch
@@ -400,7 +578,7 @@ partial class MainForm
 
         // statusStrip
         statusStrip.Items.AddRange(new ToolStripItem[] { statusLabel });
-        statusStrip.Location = new Point(0, 619);
+        statusStrip.Location = new Point(0, 770);
         statusStrip.Name = "statusStrip";
         statusStrip.Size = new Size(984, 22);
         statusStrip.TabIndex = 1;
@@ -417,19 +595,26 @@ partial class MainForm
         AcceptButton = loadButton;
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
-        ClientSize = new Size(1040, 669);
+        ClientSize = new Size(1200, 920);
         Controls.Add(rootLayout);
         Controls.Add(statusStrip);
         Font = new Font("Segoe UI", 9F);
-        MinimumSize = new Size(860, 548);
+        MinimumSize = new Size(1000, 800);
         Name = "MainForm";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Work Orders";
         rootLayout.ResumeLayout(false);
         leftFilterPanel.ResumeLayout(false);
         leftFilterPanel.PerformLayout();
+        rightFilterPanel.ResumeLayout(false);
+        rightFilterPanel.PerformLayout();
         filterPanel.ResumeLayout(false);
         filterPanel.PerformLayout();
+        customerSummarySection.ResumeLayout(false);
+        workOrderDetailMetaPanel.ResumeLayout(false);
+        workOrderDetailMetaPanel.PerformLayout();
+        workOrderDetailPanel.ResumeLayout(false);
+        workOrdersSection.ResumeLayout(false);
         workOrdersHeaderPanel.ResumeLayout(false);
         workOrdersSearchPanel.ResumeLayout(false);
         workOrdersSearchPanel.PerformLayout();
@@ -438,10 +623,7 @@ partial class MainForm
         customerSummarySearchPanel.PerformLayout();
         pastDueLegendPanel.ResumeLayout(false);
         pastDueLegendPanel.PerformLayout();
-        resultsSplit.Panel1.ResumeLayout(false);
-        resultsSplit.Panel2.ResumeLayout(false);
-        ((System.ComponentModel.ISupportInitialize)resultsSplit).EndInit();
-        resultsSplit.ResumeLayout(false);
+        ((System.ComponentModel.ISupportInitialize)workOrderServicesGrid).EndInit();
         ((System.ComponentModel.ISupportInitialize)workOrdersGrid).EndInit();
         ((System.ComponentModel.ISupportInitialize)customerSummaryGrid).EndInit();
         statusStrip.ResumeLayout(false);

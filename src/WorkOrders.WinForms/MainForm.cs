@@ -11,11 +11,16 @@ public partial class MainForm : Form
     private CancellationTokenSource? _loadCts;
     private List<WorkOrderSummary> _loadedOrders = [];
     private List<CustomerWorkOrderSummary> _loadedSummaries = [];
+    private List<WorkOrderService> _loadedServices = [];
+    private int? _detailWorkOrderId;
+    private int _detailRequestId;
     private bool _busy;
     private string? _workOrderSortColumn;
     private ListSortDirection _workOrderSortDirection = ListSortDirection.Ascending;
     private string? _summarySortColumn;
     private ListSortDirection _summarySortDirection = ListSortDirection.Ascending;
+    private string? _serviceSortColumn;
+    private ListSortDirection _serviceSortDirection = ListSortDirection.Ascending;
     private string? _customerAccountFilter;
     private int _summaryClickCount;
     private int _summaryClickRow = -1;
@@ -33,6 +38,8 @@ public partial class MainForm : Form
     public MainForm()
     {
         InitializeComponent();
+        highlightPastDueCheckBox.Enabled = false;
+        showFiveDecimalsCheckBox.Enabled = false;
         pastDueLegendSwatch.BackColor = PastDueHighlight;
 
         _connectionString = ConnectionStringProvider.Resolve();
@@ -41,6 +48,7 @@ public partial class MainForm : Form
 
         ConfigureWorkOrderGrid();
         ConfigureCustomerSummaryGrid();
+        ConfigureWorkOrderServicesGrid();
         workOrdersGrid.ColumnHeaderMouseClick += workOrdersGrid_ColumnHeaderMouseClick;
         workOrdersGrid.CellFormatting += workOrdersGrid_CellFormatting;
         workOrdersGrid.CellMouseEnter += workOrdersGrid_CellMouseEnter;
@@ -52,8 +60,10 @@ public partial class MainForm : Form
         customerSummaryGrid.CellClick += customerSummaryGrid_CellClick;
         customerSummaryGrid.CellDoubleClick += customerSummaryGrid_CellDoubleClick;
         customerSummaryGrid.CellFormatting += customerSummaryGrid_CellFormatting;
+        workOrderServicesGrid.ColumnHeaderMouseClick += workOrderServicesGrid_ColumnHeaderMouseClick;
         ApplyNormalGridColors(customerSummaryGrid);
         UpdateExportButtons();
+        UpdatePastDueAccountsLabel();
 
         if (string.IsNullOrWhiteSpace(_connectionString))
         {
@@ -146,7 +156,10 @@ public partial class MainForm : Form
             _customerAccountFilter = null;
             ApplyWorkOrderView();
             ApplyCustomerSummaryView();
+            UpdatePastDueAccountsLabel();
             UpdateExportButtons();
+            UpdateDisplayOptionCheckBoxes();
+            await RefreshWorkOrderDetailFromSelectionAsync();
 
             var billedTotal = summaries.Sum(row => row.TotalWorkOrderAmount);
             var flaggedCount = orders.Count(order => order.IsPastDueFlagged);
@@ -239,6 +252,17 @@ public partial class MainForm : Form
             "yyyy-MM-dd"));
     }
 
+    private void ConfigureWorkOrderServicesGrid()
+    {
+        workOrderServicesGrid.AutoGenerateColumns = false;
+        workOrderServicesGrid.Columns.Clear();
+        workOrderServicesGrid.Columns.Add(CreateTextColumn("ServiceCode", "Service Code", 120));
+        workOrderServicesGrid.Columns.Add(CreateTextColumn("TypeName", "Type", 180));
+        workOrderServicesGrid.Columns.Add(CreateTextColumn("ServiceAmount", "Amount", 140, AmountFormat));
+        ApplyNormalGridColors(workOrderServicesGrid);
+        ClearWorkOrderDetail();
+    }
+
     private static DataGridViewTextBoxColumn CreateTextColumn(
         string dataPropertyName,
         string headerText,
@@ -266,6 +290,17 @@ public partial class MainForm : Form
 
     private string AmountFormat => showFiveDecimalsCheckBox.Checked ? "N5" : "N2";
 
+    private void highlightPastDueCheckBox_CheckedChanged(object sender, EventArgs e)
+    {
+        if (!CanUpdateUi)
+        {
+            return;
+        }
+
+        workOrdersGrid.Refresh();
+        customerSummaryGrid.Refresh();
+    }
+
     private void showFiveDecimalsCheckBox_CheckedChanged(object sender, EventArgs e)
     {
         ApplyAmountFormats();
@@ -278,6 +313,8 @@ public partial class MainForm : Form
         {
             ApplyCustomerSummaryView();
         }
+
+        ApplyServiceAmountFormats();
     }
 
     private void searchTextBox_TextChanged(object sender, EventArgs e)
@@ -321,6 +358,29 @@ public partial class MainForm : Form
         }
 
         ApplyWorkOrderView();
+    }
+
+    private void workOrderServicesGrid_ColumnHeaderMouseClick(object? sender, DataGridViewCellMouseEventArgs e)
+    {
+        if (e.Button != MouseButtons.Left || e.ColumnIndex < 0)
+        {
+            return;
+        }
+
+        var columnName = workOrderServicesGrid.Columns[e.ColumnIndex].Name;
+        if (string.Equals(_serviceSortColumn, columnName, StringComparison.Ordinal))
+        {
+            _serviceSortDirection = _serviceSortDirection == ListSortDirection.Ascending
+                ? ListSortDirection.Descending
+                : ListSortDirection.Ascending;
+        }
+        else
+        {
+            _serviceSortColumn = columnName;
+            _serviceSortDirection = ListSortDirection.Ascending;
+        }
+
+        ApplyWorkOrderServicesView();
     }
 
     private void customerSummaryGrid_ColumnHeaderMouseClick(object? sender, DataGridViewCellMouseEventArgs e)
@@ -426,7 +486,8 @@ public partial class MainForm : Form
         }
 
         var style = new DataGridViewCellStyle(e.CellStyle);
-        if (workOrdersGrid.Rows[e.RowIndex].DataBoundItem is WorkOrderSummary order
+        if (highlightPastDueCheckBox.Checked
+            && workOrdersGrid.Rows[e.RowIndex].DataBoundItem is WorkOrderSummary order
             && order.IsPastDueFlagged)
         {
             style.BackColor = PastDueHighlight;
@@ -451,7 +512,8 @@ public partial class MainForm : Form
         }
 
         var style = new DataGridViewCellStyle(e.CellStyle);
-        if (customerSummaryGrid.Rows[e.RowIndex].DataBoundItem is CustomerWorkOrderSummary summary
+        if (highlightPastDueCheckBox.Checked
+            && customerSummaryGrid.Rows[e.RowIndex].DataBoundItem is CustomerWorkOrderSummary summary
             && CustomerHasFlaggedOpenWorkOrder(summary.AccountNumber))
         {
             style.BackColor = PastDueHighlight;
@@ -524,15 +586,170 @@ public partial class MainForm : Form
 
     private void workOrdersGrid_SelectionChanged(object? sender, EventArgs e)
     {
-        if (!CanUpdateUi || _busy || workOrdersGrid.CurrentRow?.DataBoundItem is not WorkOrderSummary order)
+        if (!CanUpdateUi || _busy)
         {
             return;
         }
 
-        if (order.IsPastDueFlagged)
+        if (workOrdersGrid.CurrentRow?.DataBoundItem is WorkOrderSummary order && order.IsPastDueFlagged)
         {
             SetStatus($"Past-due flag: {order.PastDueReason}.");
         }
+
+        _ = RefreshWorkOrderDetailFromSelectionAsync();
+    }
+
+    private async Task RefreshWorkOrderDetailFromSelectionAsync()
+    {
+        if (!CanUpdateUi)
+        {
+            return;
+        }
+
+        if (workOrdersGrid.CurrentRow?.DataBoundItem is not WorkOrderSummary order
+            || order.WorkOrderId is not int workOrderId)
+        {
+            ClearWorkOrderDetail();
+            return;
+        }
+
+        await LoadWorkOrderDetailAsync(order, workOrderId);
+    }
+
+    private async Task LoadWorkOrderDetailAsync(WorkOrderSummary order, int workOrderId)
+    {
+        if (_repository is null)
+        {
+            ClearWorkOrderDetail();
+            return;
+        }
+
+        if (_detailWorkOrderId == workOrderId)
+        {
+            return;
+        }
+
+        var requestId = ++_detailRequestId;
+        _detailWorkOrderId = workOrderId;
+        _loadedServices = [];
+        workOrderServicesGrid.DataSource = null;
+        UpdateWorkOrderDetailLabels(workOrderId, order.Amount);
+
+        try
+        {
+            // OpenAsync can still block briefly on LocalDB, so keep the query off the UI thread.
+            var services = await Task.Run(() => _repository.GetWorkOrderServicesAsync(workOrderId));
+            if (!CanUpdateUi || requestId != _detailRequestId)
+            {
+                return;
+            }
+
+            _loadedServices = services;
+            ApplyWorkOrderServicesView();
+            ApplyServiceAmountFormats();
+        }
+        catch (SqlException ex)
+        {
+            if (!CanUpdateUi || requestId != _detailRequestId)
+            {
+                return;
+            }
+
+            ClearWorkOrderDetail();
+            SetStatus("Could not load work order services.");
+            ShowFriendlyError(
+                "Database unavailable",
+                "The application could not load services for the selected work order." +
+                Environment.NewLine + Environment.NewLine +
+                $"SQL Server error {ex.Number}: {ex.Message}");
+        }
+        catch (Exception ex)
+        {
+            if (!CanUpdateUi || requestId != _detailRequestId)
+            {
+                return;
+            }
+
+            ClearWorkOrderDetail();
+            SetStatus("Unexpected error while loading work order services.");
+            ShowFriendlyError("Unexpected error", ex.Message);
+        }
+    }
+
+    private void UpdateWorkOrderDetailLabels(int workOrderId, decimal? amount)
+    {
+        workOrderDetailNumberLabel.Text = $"Work order {workOrderId}";
+        workOrderDetailAmountLabel.Text = $"Amount {amount?.ToString(AmountFormat) ?? string.Empty}";
+        workOrderDetailLinesLabel.Text = $"Total lines: {_loadedServices.Count}";
+    }
+
+    private void ApplyServiceAmountFormats()
+    {
+        if (!CanUpdateUi)
+        {
+            return;
+        }
+
+        if (workOrderServicesGrid.Columns["ServiceAmount"] is DataGridViewColumn amountColumn)
+        {
+            amountColumn.DefaultCellStyle.Format = AmountFormat;
+        }
+
+        workOrderServicesGrid.Refresh();
+
+        if (_detailWorkOrderId is int workOrderId
+            && workOrdersGrid.CurrentRow?.DataBoundItem is WorkOrderSummary order
+            && order.WorkOrderId == workOrderId)
+        {
+            UpdateWorkOrderDetailLabels(workOrderId, order.Amount);
+        }
+
+        var total = _loadedServices.Sum(service => service.ServiceAmount);
+        workOrderServicesTotalLabel.Text = _loadedServices.Count == 0
+            ? "Total:"
+            : $"Total: {total.ToString(AmountFormat)}";
+    }
+
+    private void ClearWorkOrderDetail()
+    {
+        _detailRequestId++;
+        _detailWorkOrderId = null;
+        _loadedServices = [];
+        workOrderServicesGrid.DataSource = null;
+        workOrderDetailNumberLabel.Text = "Select a work order to see its services.";
+        workOrderDetailAmountLabel.Text = string.Empty;
+        workOrderDetailLinesLabel.Text = string.Empty;
+        workOrderServicesTotalLabel.Text = "Total:";
+        ApplySortGlyphs(workOrderServicesGrid, _serviceSortColumn, _serviceSortDirection);
+    }
+
+    private void ApplyWorkOrderServicesView()
+    {
+        if (!CanUpdateUi)
+        {
+            return;
+        }
+
+        var visible = SortWorkOrderServices(_loadedServices).ToList();
+        workOrderServicesGrid.DataSource = visible;
+        ApplySortGlyphs(workOrderServicesGrid, _serviceSortColumn, _serviceSortDirection);
+    }
+
+    private IEnumerable<WorkOrderService> SortWorkOrderServices(IEnumerable<WorkOrderService> rows)
+    {
+        if (string.IsNullOrEmpty(_serviceSortColumn))
+        {
+            return rows;
+        }
+
+        var ascending = _serviceSortDirection == ListSortDirection.Ascending;
+        return _serviceSortColumn switch
+        {
+            "ServiceCode" => Order(rows, row => row.ServiceCode, ascending, StringComparer.OrdinalIgnoreCase),
+            "TypeName" => Order(rows, row => row.TypeName, ascending, StringComparer.OrdinalIgnoreCase),
+            "ServiceAmount" => Order(rows, row => row.ServiceAmount, ascending),
+            _ => rows
+        };
     }
 
     private void SyncSummarySelection()
@@ -573,6 +790,10 @@ public partial class MainForm : Form
         UpdateExportButtons();
         UpdateWorkOrderHeader(visible.Count);
         SyncSummarySelection();
+        if (!_busy)
+        {
+            _ = RefreshWorkOrderDetailFromSelectionAsync();
+        }
     }
 
     private void ApplyCustomerSummaryView()
@@ -719,13 +940,7 @@ public partial class MainForm : Form
 
     private void UpdateWorkOrderHeader(int visibleCount)
     {
-        var flaggedCount = _loadedOrders.Count(order => order.IsPastDueFlagged);
-        var header = visibleCount == _loadedOrders.Count
-            ? "Work orders"
-            : $"Work orders ({visibleCount} of {_loadedOrders.Count})";
-        workOrdersHeader.Text = flaggedCount == 0
-            ? header
-            : $"{header}  ·  {flaggedCount} past-due flag(s)";
+        workOrdersHeader.Text = "Work orders";
     }
 
     private void UpdateCustomerSummaryHeader(int visibleCount)
@@ -733,6 +948,20 @@ public partial class MainForm : Form
         customerSummaryHeader.Text = visibleCount == _loadedSummaries.Count
             ? "Customer work-order summaries"
             : $"Customer work-order summaries ({visibleCount} of {_loadedSummaries.Count})";
+        UpdatePastDueAccountsLabel();
+    }
+
+    private void UpdatePastDueAccountsLabel()
+    {
+        var pastDueAccounts = _loadedOrders
+            .Where(order => order.IsPastDueFlagged)
+            .Select(order => order.AccountNumber)
+            .Distinct(StringComparer.Ordinal)
+            .Count();
+        pastDueAccountsLabel.Text = pastDueAccounts == 1
+            ? "1 past due account"
+            : $"{pastDueAccounts} past due accounts";
+        pastDueAccountsLabel.Visible = true;
     }
 
     private void exportWorkOrdersButton_Click(object sender, EventArgs e)
@@ -846,6 +1075,7 @@ public partial class MainForm : Form
 
         workOrdersGrid.Refresh();
         customerSummaryGrid.Refresh();
+        ApplyServiceAmountFormats();
     }
 
     private void SetBusy(bool busy)
@@ -859,10 +1089,10 @@ public partial class MainForm : Form
         loadButton.Enabled = !busy;
         startDatePicker.Enabled = !busy;
         endDatePicker.Enabled = !busy;
-        showFiveDecimalsCheckBox.Enabled = !busy;
         searchTextBox.Enabled = !busy;
         customerSummarySearchTextBox.Enabled = !busy;
         UpdateExportButtons();
+        UpdateDisplayOptionCheckBoxes();
         UseWaitCursor = busy;
         loadButton.Text = busy ? "Loading..." : "Load";
     }
@@ -876,6 +1106,18 @@ public partial class MainForm : Form
 
         exportWorkOrdersButton.Enabled = !_busy && workOrdersGrid.DataSource is not null;
         exportCustomerSummaryButton.Enabled = !_busy && customerSummaryGrid.DataSource is not null;
+    }
+
+    private void UpdateDisplayOptionCheckBoxes()
+    {
+        if (!CanUpdateUi)
+        {
+            return;
+        }
+
+        var enabled = !_busy && workOrdersGrid.DataSource is not null;
+        highlightPastDueCheckBox.Enabled = enabled;
+        showFiveDecimalsCheckBox.Enabled = enabled;
     }
 
     private void SetStatus(string message)
@@ -901,8 +1143,11 @@ public partial class MainForm : Form
         workOrdersGrid.DataSource = null;
         customerSummaryGrid.DataSource = null;
         workOrdersHeader.Text = "Work orders";
+        UpdatePastDueAccountsLabel();
         customerSummaryHeader.Text = "Customer work-order summaries";
+        ClearWorkOrderDetail();
         UpdateExportButtons();
+        UpdateDisplayOptionCheckBoxes();
     }
 
     private string DescribeConnectionSource()
